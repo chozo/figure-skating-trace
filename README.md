@@ -58,7 +58,7 @@
 
 ## 未確認・既知の癖（v17時点）
 
-- 実機での指の手触り・フレームレート・音の聴き取り（BGMワルツの明るさ・音量バランス含む）は未確認。
+- スマホ実機での動作（指で描く手触り・フレームレート・BGM と効果音）は 2026-11-30 にユーザーが確認済み（v17）。
 - スピンの入りは仕様想定（後ろ向きで流れ込む）に対して実装は前向き始まりのまま。ユーザーが気になると言えば直す、と伝えてある（未決定）。
 - 線が長いほど演技も長くなる（322mで約74秒、500mの周回で約96秒の試算）。上限いっぱいの長さの感じは試遊待ち。
 - 上手い軌跡の目安は約80点（v12で79.10。アクセル上限の影響）。
@@ -66,7 +66,7 @@
 ## 公開
 
 - 公開URL：https://game.chozo.net/figure-skating-trace/ （Cloudflare Workers + Static Assets、Worker 名 `figure-skating-trace`、ゾーン `chozo.net`、workers.dev は使わない）
-- 初回公開：2026-11-29。公開URLでタイトル → デモ演技 → 結果画面までエラーなしを確認。favicon.svg・ogp.png・og:image も取得できることを確認。スマホ実機での確認は未実施。
+- 初回公開：2026-11-29。公開URLでタイトル → デモ演技 → 結果画面までエラーなしを確認。favicon.svg・ogp.png・og:image も取得できることを確認。スマホ実機での確認は 2026-11-30 に完了（v17、ユーザーによる）。
 - 公開手順：`npm run deploy`（= `npm run build` → `wrangler deploy`）。`npm run build` は `index.html` を作り、`tools/build-dist.mjs` で `dist/figure-skating-trace/` を空にしてから `index.html` と `public/` の中身（favicon.svg・ogp.png）をコピーする。設定は `wrangler.jsonc`（routes：`game.chozo.net/figure-skating-trace` と `/*`）。事前確認は `npx wrangler deploy --dry-run`。
 
 ## 告知動画
