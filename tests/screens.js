@@ -20,7 +20,7 @@ const check = (n, ok, d) => { if (!ok) fail++; console.log(`  ${ok ? 'PASS' : 'F
 
   await page.goto(URL); await page.waitForFunction(() => window.__ice); await page.waitForTimeout(2500);
   const t = await page.evaluate(() => ({ h1: document.querySelector('#title h1').innerText.replace(/\s+/g, ''), tab: document.title }));
-  check('タイトル表示「氷の軌跡、描けば滑る」', t.h1 === '氷の軌跡、描けば滑る' && t.tab === '氷の軌跡、描けば滑る', JSON.stringify(t));
+  check('[v16更新] タイトル表示「フィギュアスケートの軌跡 〜線を描けば滑る〜」', t.h1 === 'フィギュアスケートの軌跡〜線を描けば滑る〜' && t.tab === 'フィギュアスケートの軌跡 〜線を描けば滑る〜', JSON.stringify(t));
   check('「描く」「デモを見る」ボタンが見える', await vis('#goDraw') && await vis('#goDemo'));
   const app = await page.evaluate(() => { const r = document.getElementById('app').getBoundingClientRect(); return { w: r.width, h: r.height }; });
   check('プレイ領域が 9:16', Math.abs(app.w / app.h - 9 / 16) < 0.01, JSON.stringify(app));

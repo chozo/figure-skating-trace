@@ -1,6 +1,7 @@
-// 「氷の軌跡、描けば滑る」の告知動画の台本（npm run promo）。
+// 「フィギュアスケートの軌跡 〜線を描けば滑る〜」の告知動画の台本（npm run promo）。
 // 構成：つかみ（4回転ルッツをスロー）→ タイトル → 線を描く → その線どおりに演技（×3 早送り）
 //       → 惜しい失敗（急カーブ直後の転倒）→ 最終ポーズと結果の合計点 → エンドカード
+// BGM はゲームと同じオリジナルワルツ「氷上のワルツ」（__game.audio.music で冒頭から通して流し、最後にフェードアウト）。
 // 軌跡は tests/traces_v6.js の「上手い軌跡」（約 297m）と、ゲームのサンプル軌跡（転倒を含む）を使う。
 import { createRequire } from 'node:module';
 
@@ -14,10 +15,13 @@ export const config = {
   game: { width: 390, height: 693 },
   serveDir: '.', // ビルド済みの index.html をそのまま配信する
   gamePath: '/',
-  music: { file: 'tools/promo/bgm.wav', volume: 0.08 }, // 効果音（-25 LUFS）より約 13 dB 小さく
+  music: false, // BGM はゲームのワルツを __game.audio.render で書き出す（make-bgm.mjs の曲は使わない）
 };
 
-const TITLE = '氷の軌跡、\n描けば滑る';
+const TITLE = 'フィギュア\nスケートの軌跡';
+const SUB = '〜線を描けば滑る〜';
+// ワルツの音量の倍率。ワルツ単体 -29.1 LUFS → ×0.36 で約 -38 LUFS（効果音 -25 LUFS より約 13 dB 小さく）
+const BGM_GAIN = 0.36;
 
 export default async function scenario(p) {
   await p.seed(34);
@@ -51,6 +55,7 @@ export default async function scenario(p) {
   await p.call('seek', quad.t0 - 0.25);
   await p.skip(0.05);
   p.zoom(1.3, 0.01, { x: 0.5, y: 0.52 });
+  await p.call('audio.music', 'start', 0, BGM_GAIN); // 撮る区間で呼ぶ（p.skip 中の呼び出しは捨てられる）
   await p.wait(0.3);
   p.speed(0.62, { badge: false });
   p.caption('4回転ルッツ！', { y: 0.16, size: 58, dur: 1.6 });
@@ -62,7 +67,7 @@ export default async function scenario(p) {
   await p.wait(0.4);
 
   // ---------- タイトルと一言 ----------
-  p.title({ title: TITLE, sub: '線を描くと\nその通りに滑る！', dur: 2.8 });
+  p.title({ title: TITLE, sub: SUB, dur: 2.8 });
   await p.wait(3.1);
 
   // ---------- 線を描く（本物と同じ入口でなぞる） ----------
@@ -122,6 +127,8 @@ export default async function scenario(p) {
   await p.wait(0.3);
 
   // ---------- エンドカード ----------
-  p.endCard({ title: TITLE, sub: 'スマホでもPCでも', cta: '今すぐ遊べる！' });
-  await p.wait(3);
+  p.endCard({ title: TITLE, sub: SUB, cta: '今すぐ遊べる！' });
+  await p.wait(1);
+  await p.call('audio.music', 'fade', 2);
+  await p.wait(2);
 }

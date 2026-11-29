@@ -1,11 +1,12 @@
-# 氷の軌跡、描けば滑る（figure-skating-trace）
+# フィギュアスケートの軌跡 〜線を描けば滑る〜（figure-skating-trace）
 
 リンク上を指でなぞって軌跡を描くと、その軌跡どおりにフィギュアスケーターが要素を自動で織り交ぜて滑り、本物のフリーに準じた採点でスコアが出るミニWebゲーム。
 
 ## 引き継ぎメモ（2026-11-29、Muse VM側から Mac mini の Claude Code へ）
 
-- 現在の正本はこのフォルダ（`~/lab/product/07_webgame/034_figure-skating-trace/app/`）。現行バージョンは **v15**。
+- 現在の正本はこのフォルダ（`~/lab/product/07_webgame/034_figure-skating-trace/app/`）。現行バージョンは **v16**。
 - ここまでの開発は Muse VM 上の Claude Code が担当し、Muse（本体）が仕様書（SPEC*.md）と検証・受け渡しを行った。今後は Mac mini の Claude Code が続きを担当する前提。
+- 2026-11-30 タイトルを「氷の軌跡、描けば滑る」から「フィギュアスケートの軌跡 〜線を描けば滑る〜」に変更（v16、ユーザーの指示）。URL スラッグは変えない。
 - 公開先のURLスラッグは **figure-skating-trace** に決定済み（既存作 `figure-skating-jump` とシリーズで揃えた）。公開番号は No.034。
 - Notion「ゲームアイデア」DB の記録（確度：仕掛中）に仕様決定事項の要約がある。
 - 2026-11-29 Mac mini で開発環境を整備：依存を `app/node_modules` に入れ（`npm install`）、画面テストはインストール済み Chrome で実行するよう変更。Mac で再ビルドした `index.html` は VM 版とバイト単位で同一。`bgm_screen.js` の「最終ポーズ直前」の確認は、Mac では実時間で進むため開始位置を end の 0.4 秒前→1.5 秒前に変更（ゲーム本体は無変更）。
@@ -16,7 +17,7 @@
 2. **演技フェーズ**（Three.js 3D）：スケーターが線どおりに滑り、要素が自動で入る。放送風テロップ（要素名・基礎点・GOE）、演技中のみBGM、最終ポーズでフェードアウト。
 3. **結果画面**：要素ごとの内訳（基礎点・GOE・判定）と合計点。「もう一度描く」「同じ線でもう一度見る」「タイトルへ戻る」（v15で追加）。
 
-## 現在の仕様（v15時点の決定事項）
+## 現在の仕様（v16時点の決定事項）
 
 - **要素の上限**（本物のフリー準拠）：ジャンプ7・スピン3・ステップ1・コレオ1。超過は0点。
 - **軌跡→要素**：長い直線→ジャンプ、小さい輪→スピン、S字連続→ステップ、交差／8の字→コレオ。
@@ -44,7 +45,7 @@
   - `npm run test:screen` — 画面テスト（screens / v6 / v8 / v9 / v12 / combo / bgm の *_screen.js）。全部で約3〜4分
   - `npm run strips` — 連続コマのコンタクトシート撮影（strip / strip_v3 / strip_glide）
   - v8 / v9 / v12 のテストと v9_screen には、もともと旧版（v7・v8・v11 の backup）との突き合わせがあった。backup が Mac mini に無いため 2026-11-29 に外し、各版単体で決まる検査だけを残した（v12 は「4回転アクセルがランダム軌跡でも出ない」検査を追加、v9_screen の結果画面の得点は現行 `src/logic.js` の値と照合）
-- `SPEC.md`〜`SPEC_v15.md` — 各バージョンの仕様書（経緯の記録。現行仕様はこのREADME冒頭と SPEC_v15 までの累積）。
+- `SPEC.md`〜`SPEC_v16.md` — 各バージョンの仕様書（経緯の記録。現行仕様はこのREADME冒頭と SPEC_v16 までの累積）。
 - `v1_backup/`〜`v11_backup/` は VM 側にのみ残し、Mac mini へはコピーしていない。
 
 ## 守ること（重要）
@@ -55,7 +56,7 @@
 - 検証報告は「コード／テストで確認したこと」「画面で見えた挙動」「未確認」を分けて書く。得点の数値検証と、画面で見えた挙動は別物として伝える。
 - 仕様変更や決定があったら、コードだけでなく Notion「ゲームアイデア」DB の記録への反映まで行う。
 
-## 未確認・既知の癖（v15時点）
+## 未確認・既知の癖（v16時点）
 
 - 実機での指の手触り・フレームレート・音の聴き取り（BGMワルツの明るさ・音量バランス含む）は未確認。
 - スピンの入りは仕様想定（後ろ向きで流れ込む）に対して実装は前向き始まりのまま。ユーザーが気になると言えば直す、と伝えてある（未決定）。
@@ -70,12 +71,12 @@
 
 ## 告知動画
 
-- 作り直し：`npm run promo`（ビルド → `tools/promo/make-bgm.mjs` で BGM を合成 → `tools/promo/record.mjs` でヘッドレス Chrome で 1 コマずつ撮影して MP4 に書き出し）。
+- 作り直し：`npm run promo`（ビルド → `tools/promo/record.mjs` でヘッドレス Chrome で 1 コマずつ撮影して MP4 に書き出し）。
 - 出力：アプリの隣の `../video/`（リポジトリには含めない）。`figure-skating-trace-promo.mp4`（縦型 1080×1920・30fps・約 30 秒・-14 LUFS）、`-promo-cover.jpg`（表紙）、`-promo-sheet.jpg`（2 秒おきの一覧）。途中ファイルは `../video/work/`。
 - 確認用：`PROMO_EVERY=15 node tools/promo/record.mjs` で 15 コマおきの一覧（`-promo-preview.jpg`）だけ作る。音だけ直すときは `PROMO_ENCODE_ONLY=1 node tools/promo/record.mjs`（撮り直さない）。
 - 台本：`tools/promo/scenario.js`（つかみの 4回転ルッツのスロー → タイトル → 線を描く → ×3 早送りの演技 → 急カーブ直後の転倒 → 結果の合計点 → エンドカード）。見た目は `tools/promo/promo.css`（タイトル画面と同じ配色）。`tools/promo/package.json` で、このフォルダだけ ES モジュール扱いにしている。
-- 音：効果音はゲームの WebAudio 合成をそのまま書き出し、BGM は `make-bgm.mjs` で一から合成したポップな曲（外部音源なし）。ゲームのワルツ BGM・描く音・氷を削る音は動画では鳴らさない。BGM の音量は効果音より約 12 dB 小さく（`volume: 0.08`）。
-- ゲーム側の入口：`?promo=1`（または `?debug`）のときだけ `window.__game` を公開する（`manual` / `step` / `state` / `click` / `startWith` / `seek` / `toPx` / `touchDown`・`touchMove`・`touchPath`・`touchUp` / `drainEvents` / `audio.capture`・`drain`・`render`）。普段の遊び方・見た目は変わらない。メインループは `update(dt)` に分け、タイトル画面の線のアニメーションはゲーム内時刻で動く。
+- 音：効果音も BGM もゲームの WebAudio 合成をそのまま書き出す（外部音源なし）。BGM はゲームと同じオリジナルワルツ「氷上のワルツ」で、場面の切り替えで途切れないよう、台本の `audio.music('start')` で冒頭から通して流し、エンドカードで 2 秒かけてフェードアウトする（2026-11-30、ユーザーの指示）。音量はワルツ単体 -29.1 LUFS に倍率 0.36（`BGM_GAIN`）を掛け、効果音（-25 LUFS）より約 13 dB 小さくしている。演技ごとの BGM の開始・停止、描く音、氷を削る音は動画では鳴らさない。
+- ゲーム側の入口：`?promo=1`（または `?debug`）のときだけ `window.__game` を公開する（`manual` / `step` / `state` / `click` / `startWith` / `seek` / `toPx` / `touchDown`・`touchMove`・`touchPath`・`touchUp` / `drainEvents` / `audio.capture`・`drain`・`render`・`music`）。普段の遊び方・見た目は変わらない。メインループは `update(dt)` に分け、タイトル画面の線のアニメーションはゲーム内時刻で動く。
 
 ## リポジトリ
 
@@ -84,14 +85,14 @@ https://github.com/chozo/figure-skating-trace
 ## ライセンス
 
 [MIT License](./LICENSE)（Copyright (c) 2026 chozo）です。改変・再配布・商用利用ができます。利用するときは、著作権表示とライセンス文を残してください。
-「氷の軌跡、描けば滑る」「chozo」の名前やロゴを、作者が関わっているように見える形で使わないでください。
+「フィギュアスケートの軌跡 〜線を描けば滑る〜」「chozo」の名前やロゴを、作者が関わっているように見える形で使わないでください。
 
 使用ライブラリ: [three.js](https://threejs.org/)（MIT License、`index.html` にインライン化）
 
 ---
 
 
-# 以下はバージョン履歴（v4時点のREADMEを起点に各版で追記されたもの。冒頭の引き継ぎメモが現行仕様）
+# 以下はバージョン履歴（v4時点のREADMEを起点に各版で追記されたもの。冒頭の引き継ぎメモが現行仕様。v15 までのタイトルは「氷の軌跡、描けば滑る」）
 
 # 氷の軌跡、描けば滑る — 試作 v4
 
@@ -330,3 +331,13 @@ BGM 以外（軌跡解析・要素・動き・カメラ・採点）は v3 のま
 ### テスト
 
 - `tests/screens.js` に [v15] 3 件（ボタンが画面内に見える・タイトルへ戻る・戻った後に「描く！」で描くフェーズ）。`npm test`・`npm run test:screen` 全パス。
+
+## v16 修正（2026-11-30、SPEC_v16.md）— タイトルを「フィギュアスケートの軌跡 〜線を描けば滑る〜」に
+
+- タイトル画面の見出しを 3 段に組み直した：「フィギュアスケート」／大きく「の軌跡」／紺の帯に「〜線を描けば滑る〜」。シューズの絵を少し小さくして全体の高さは v15 と同じ（360×640 で「デモを見る」の下端 603/640px）。
+- タブの表示（`<title>`）・og:site_name・og:title・og:image:alt、OGP 画像（`npm run ogp`）、告知動画のタイトルカードとエンドカード（`npm run promo`）、README、`package.json` の説明を新しいタイトルに。URL スラッグ `figure-skating-trace` は変更なし。
+- 告知動画の BGM をゲームと同じワルツ「氷上のワルツ」に変更（`make-bgm.mjs` を削除）。
+
+### テスト
+
+- `tests/screens.js` のタイトル表示の検査を [v16更新]（見出しの文字 = 「フィギュアスケートの軌跡〜線を描けば滑る〜」、タブ = 「フィギュアスケートの軌跡 〜線を描けば滑る〜」）。

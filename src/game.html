@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>氷の軌跡、描けば滑る</title>
+<title>フィギュアスケートの軌跡 〜線を描けば滑る〜</title>
 <link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <meta name="description" content="リンクに線を描くと、フィギュアスケーターがその通りに滑って演技。ジャンプ・スピン・ステップが自動で入り、本物のフリーに沿った採点でスコアが出るミニWebゲーム。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="氷の軌跡、描けば滑る">
-<meta property="og:title" content="氷の軌跡、描けば滑る">
+<meta property="og:site_name" content="フィギュアスケートの軌跡 〜線を描けば滑る〜">
+<meta property="og:title" content="フィギュアスケートの軌跡 〜線を描けば滑る〜">
 <meta property="og:description" content="リンクに線を描くと、フィギュアスケーターがその通りに滑って演技。ジャンプ・スピン・ステップが自動で入り、本物のフリーに沿った採点でスコアが出るミニWebゲーム。">
 <meta property="og:url" content="https://game.chozo.net/figure-skating-trace/">
 <meta property="og:image" content="https://game.chozo.net/figure-skating-trace/ogp.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="氷の軌跡、描けば滑る：線を描く画面と、その線どおりにトリプルアクセルを跳ぶスケーター">
+<meta property="og:image:alt" content="フィギュアスケートの軌跡 〜線を描けば滑る〜：線を描く画面と、その線どおりにトリプルアクセルを跳ぶスケーター">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -45,9 +45,12 @@
   #title .deco i.sn { font-size: calc(var(--u) * 20); color: rgba(255,255,255,.85); font-style: normal; line-height: 1; }
   @keyframes t-float { from { transform: translateY(0) rotate(0); } to { transform: translateY(calc(var(--u) * -14)) rotate(25deg); } }
   @keyframes t-twinkle { 0%, 100% { transform: scale(.55) rotate(0); opacity: .55; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
-  #title h1 { position: relative; margin: calc(var(--u) * 46) 0 0; font-size: calc(var(--u) * 44); line-height: 1.12; font-weight: 900; text-align: center; letter-spacing: .02em; color: #fff; }
+  #title h1 { position: relative; margin: calc(var(--u) * 34) 0 0; font-size: calc(var(--u) * 38); line-height: 1.12; font-weight: 900; text-align: center; letter-spacing: .01em; color: #fff; }
   #title h1 .ln { display: block; white-space: nowrap; }
-  #title h1 .ln2 { font-size: calc(var(--u) * 50); margin-top: calc(var(--u) * 2); }
+  #title h1 .ln2 { font-size: calc(var(--u) * 60); margin-top: calc(var(--u) * 2); }
+  /* v16：サブタイトル「〜線を描けば滑る〜」はリボン風の帯 */
+  #title h1 .sub { display: inline-block; margin-top: calc(var(--u) * 10); padding: calc(var(--u) * 5) calc(var(--u) * 16); border-radius: 999px; background: #1b2350; color: #fff15c;
+    font-size: calc(var(--u) * 19); letter-spacing: .08em; transform: rotate(-2deg); box-shadow: 0 calc(var(--u) * 4) 0 rgba(27,35,80,.35); }
   #title h1 .c { display: inline-block; animation: t-bounce 2.4s cubic-bezier(.3,1.6,.5,1) infinite; animation-delay: calc(var(--i) * .09s);
     text-shadow: 0 calc(var(--u) * 3) 0 #1b2350, calc(var(--u) * 3) 0 0 #1b2350, 0 calc(var(--u) * -3) 0 #1b2350, calc(var(--u) * -3) 0 0 #1b2350,
       calc(var(--u) * 2.2) calc(var(--u) * 2.2) 0 #1b2350, calc(var(--u) * -2.2) calc(var(--u) * 2.2) 0 #1b2350, calc(var(--u) * 2.2) calc(var(--u) * -2.2) 0 #1b2350, calc(var(--u) * -2.2) calc(var(--u) * -2.2) 0 #1b2350,
@@ -55,16 +58,16 @@
   #title h1 .c:nth-child(3n+1) { --sh: #ff3d8b; } #title h1 .c:nth-child(3n+2) { --sh: #ffb800; } #title h1 .c:nth-child(3n) { --sh: #19c3e6; }
   #title h1 .ln2 .c { color: #fff7b0; }
   @keyframes t-bounce { 0%, 62%, 100% { transform: translateY(0) rotate(0); } 70% { transform: translateY(calc(var(--u) * -10)) rotate(-6deg); } 80% { transform: translateY(0) rotate(4deg); } 88% { transform: translateY(calc(var(--u) * -3)); } }
-  #title .tag { display: flex; align-items: center; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 14); }
+  #title .tag { display: flex; align-items: center; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 12); }
   #title .tag span { padding: calc(var(--u) * 4) calc(var(--u) * 11); border-radius: 999px; font-size: calc(var(--u) * 12.5); font-weight: 900; letter-spacing: .14em; color: #1b2350;
     box-shadow: 0 0 0 calc(var(--u) * 2.5) #1b2350, 0 calc(var(--u) * 4) 0 calc(var(--u) * 2.5) #1b2350; transform: rotate(var(--r)); }
   #title .tag span:nth-child(1) { background: #fff15c; --r: -4deg; } #title .tag span:nth-child(3) { background: #ff8cc6; --r: 3deg; } #title .tag span:nth-child(5) { background: #7ff0ff; --r: -3deg; }
   #title .tag em { font-style: normal; font-weight: 900; color: #fff; font-size: calc(var(--u) * 15); text-shadow: 0 0 calc(var(--u) * 3) #1b2350; }
-  #title .stage { position: relative; width: 100%; height: calc(var(--u) * 118); margin-top: calc(var(--u) * 8); }
-  #title .stage svg.trail { position: absolute; left: 6%; top: calc(var(--u) * 12); width: 88%; height: calc(var(--u) * 96); overflow: visible; }
+  #title .stage { position: relative; width: 100%; height: calc(var(--u) * 96); margin-top: calc(var(--u) * 2); }
+  #title .stage svg.trail { position: absolute; left: 6%; top: calc(var(--u) * 6); width: 88%; height: calc(var(--u) * 84); overflow: visible; }
   #title .stage .trail path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 14; animation: t-dash 1.2s linear infinite; opacity: .9; }
   @keyframes t-dash { to { stroke-dashoffset: -32; } }
-  #title .stage img { position: absolute; width: calc(var(--u) * 104); height: calc(var(--u) * 104); left: 50%; top: calc(var(--u) * 4); margin-left: calc(var(--u) * -52);
+  #title .stage img { position: absolute; width: calc(var(--u) * 88); height: calc(var(--u) * 88); left: 50%; top: calc(var(--u) * 2); margin-left: calc(var(--u) * -44);
     filter: drop-shadow(0 calc(var(--u) * 6) 0 rgba(27,35,80,.35)); animation: t-glide 3.6s ease-in-out infinite; }
   @keyframes t-glide { 0% { transform: translateX(calc(var(--u) * -78)) rotate(-8deg); } 25% { transform: translateX(calc(var(--u) * -8)) translateY(calc(var(--u) * -14)) rotate(6deg); }
     50% { transform: translateX(calc(var(--u) * 78)) rotate(10deg); } 75% { transform: translateX(calc(var(--u) * 8)) translateY(calc(var(--u) * -14)) rotate(-4deg); } 100% { transform: translateX(calc(var(--u) * -78)) rotate(-8deg); } }
@@ -175,7 +178,7 @@
       <i class="dot" style="left:92%;top:52%;animation-delay:-1.1s"></i><i class="dot" style="left:3%;top:58%;animation-delay:-.2s"></i>
       <i class="sn" style="left:70%;top:4%;animation-delay:-1.5s">❄</i><i class="sn" style="left:22%;top:3.5%;animation-delay:-.9s">❄</i>
     </div>
-    <h1><span class="ln"><span class="c" style="--i:0">氷</span><span class="c" style="--i:1">の</span><span class="c" style="--i:2">軌</span><span class="c" style="--i:3">跡</span><span class="c" style="--i:4">、</span></span><span class="ln ln2"><span class="c" style="--i:5">描</span><span class="c" style="--i:6">け</span><span class="c" style="--i:7">ば</span><span class="c" style="--i:8">滑</span><span class="c" style="--i:9">る</span></span></h1>
+    <h1><span class="ln ln1"><span class="c" style="--i:0">フ</span><span class="c" style="--i:1">ィ</span><span class="c" style="--i:2">ギ</span><span class="c" style="--i:3">ュ</span><span class="c" style="--i:4">ア</span><span class="c" style="--i:5">ス</span><span class="c" style="--i:6">ケ</span><span class="c" style="--i:7">ー</span><span class="c" style="--i:8">ト</span></span><span class="ln ln2"><span class="c" style="--i:9">の</span><span class="c" style="--i:10">軌</span><span class="c" style="--i:11">跡</span></span><span class="sub"> 〜線を描けば滑る〜</span></h1>
     <div class="tag"><span>DRAW</span><em>›</em><span>SKATE</span><em>›</em><span>SCORE</span></div>
     <div class="stage">
       <svg class="trail" viewBox="0 0 340 96" preserveAspectRatio="none"><path d="M6 70 C60 70 70 30 110 34 C150 38 140 74 170 74 C206 74 196 22 236 26 C276 30 280 70 334 66"/></svg>
@@ -862,7 +865,8 @@
   // ---------- 告知動画の撮影用の入口（?promo=1 / ?debug）。tools/promo と references/game-hooks.md の約束に合わせる ----------
   if (PROMO || DEBUG) (function () {
     var events = [], capture = false, sfxQueue = [];
-    // BGM と持続音（描く音・氷を削る音）は状態を持つので動画では鳴らさない（動画の BGM は tools/promo/bgm.wav）
+    // 演技ごとの BGM の開始・停止と持続音（描く音・氷を削る音）は動画では鳴らさない。
+    // 動画の BGM はゲームと同じワルツ（WaltzBGM）を、台本の audio.music('start' / 'fade') で冒頭から通して流す
     var SKIP = { startMusic: 1, fadeMusic: 1, stopMusic: 1, drawOn: 1, drawSpeed: 1, scrape: 1, stopScrape: 1, musicInfo: 1 };
     var orig = {};
     Object.keys(Snd).forEach(function (k) {
@@ -876,15 +880,28 @@
       };
     });
     function render(ctx, name, args, when) {
+      if (name === 'promoBgm') { renderBgm(ctx, args, when); return; }
       if (SKIP[name] || !orig[name]) return;
-      if (!ctx.__ice) {
-        var m = ctx.createGain(); m.gain.value = 0.7; var c = ctx.createDynamicsCompressor(); m.connect(c); c.connect(ctx.destination);
-        var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        ctx.__ice = { master: m, noise: nb };
-      }
+      setupCtx(ctx);
       var keep = [AC, master, noiseBuf];
       AC = ctx; master = ctx.__ice.master; noiseBuf = ctx.__ice.noise; sfxAt = when;
       try { orig[name].apply(Snd, args || []); } finally { AC = keep[0]; master = keep[1]; noiseBuf = keep[2]; sfxAt = null; }
+    }
+    // ゲームと同じワルツを書き出し用の AudioContext で鳴らす。args = [cmd, 秒, 音量の倍率]
+    function renderBgm(ctx, args, when) {
+      setupCtx(ctx);
+      var cmd = args[0], I = ctx.__ice;
+      if (cmd === 'start') {
+        var g = ctx.createGain(); g.gain.value = args[2] != null ? args[2] : 1; g.connect(I.master);
+        I.bgm = WaltzBGM(ctx, g); I.bgm.start(when); I.bgm.schedule(when + 120);
+      } else if (cmd === 'fade' && I.bgm) I.bgm.fadeOut(args[1] || 1.5, when);
+    }
+    function setupCtx(ctx) {
+      if (!ctx.__ice) {
+        var m = ctx.createGain(); m.gain.value = 0.7; var c = ctx.createDynamicsCompressor(); m.connect(c); c.connect(ctx.destination);
+        var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        ctx.__ice = { master: m, noise: nb, bgm: null };
+      }
     }
     var toM2 = function (x, y) { return toM(x * AW / 390, y * AH / 693); }; // 座標はゲーム画面 390×693 の CSS ピクセル
     window.__game = {
@@ -909,7 +926,8 @@
       audio: {
         capture: function (on) { capture = on !== false; },
         drain: function () { var q = sfxQueue; sfxQueue = []; return q; },
-        render: render
+        render: render,
+        music: function (cmd, sec, vol) { if (capture) sfxQueue.push({ name: 'promoBgm', args: [cmd, sec || 0, vol] }); }
       }
     };
   })();

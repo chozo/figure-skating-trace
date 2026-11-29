@@ -82,7 +82,7 @@ body {
 }
 .card img.logo { max-width: 78%; max-height: 300px; }
 .card .title {
-  font-size: 70px; line-height: 1.1;
+  font-size: 62px; line-height: 1.1;
   -webkit-text-stroke: 12px #1b2350; paint-order: stroke fill;
   text-shadow: 6px 10px 0 #ff3d8b;
 }

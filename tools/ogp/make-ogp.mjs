@@ -55,18 +55,19 @@ try {
   .st { width: 30px; height: 30px; background: #fff4a8; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
   .dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.75); }
   .sn { font-style: normal; font-size: 30px; color: rgba(255,255,255,.85); line-height: 1; }
-  .left { position: absolute; left: 62px; top: 58px; width: 600px; }
+  .left { position: absolute; left: 56px; top: 40px; width: 620px; }
   h1 { margin: 0; font-weight: 900; line-height: 1.12; color: #fff; letter-spacing: .01em; }
   h1 .ln { display: block; white-space: nowrap; }
-  h1 .l1 { font-size: 84px; } h1 .l2 { font-size: 96px; margin-top: 4px; }
+  h1 .l1 { font-size: 62px; } h1 .l2 { font-size: 104px; margin-top: 2px; }
+  h1 .sub { display: inline-block; margin-top: 14px; padding: 6px 22px; border-radius: 999px; background: #1b2350; color: #fff15c; font-size: 34px; letter-spacing: .08em; transform: rotate(-2deg); box-shadow: 0 6px 0 rgba(27,35,80,.35); }
   .c { display: inline-block; transform: rotate(var(--r));
     text-shadow: 0 5px 0 #1b2350, 5px 0 0 #1b2350, 0 -5px 0 #1b2350, -5px 0 0 #1b2350, 3.6px 3.6px 0 #1b2350, -3.6px 3.6px 0 #1b2350, 3.6px -3.6px 0 #1b2350, -3.6px -3.6px 0 #1b2350, 5px 12px 0 var(--sh); }
   .c:nth-child(3n+1) { --sh: #ff3d8b; } .c:nth-child(3n+2) { --sh: #ffb800; } .c:nth-child(3n) { --sh: #19c3e6; }
   .l2 .c { color: #fff7b0; }
-  .lead { display: inline-block; margin-top: 30px; padding: 14px 24px; border-radius: 22px; background: #fff; font-size: 31px; font-weight: 900; line-height: 1.4;
+  .lead { display: inline-block; margin-top: 22px; padding: 12px 22px; border-radius: 22px; background: #fff; font-size: 27px; font-weight: 900; line-height: 1.4;
     box-shadow: 0 0 0 4px #1b2350, 0 9px 0 4px #1b2350; }
   .lead b { color: #ff3d8b; }
-  .tag { display: flex; gap: 10px; align-items: center; margin-top: 30px; }
+  .tag { display: flex; gap: 10px; align-items: center; margin-top: 22px; }
   .tag span { padding: 6px 16px; border-radius: 999px; font-size: 20px; font-weight: 900; letter-spacing: .14em; box-shadow: 0 0 0 3px #1b2350, 0 5px 0 3px #1b2350; transform: rotate(var(--r)); }
   .tag span:nth-child(1) { background: #fff15c; --r: -4deg; } .tag span:nth-child(3) { background: #ff8cc6; --r: 3deg; } .tag span:nth-child(5) { background: #7ff0ff; --r: -3deg; }
   .tag em { font-style: normal; font-weight: 900; color: #fff; font-size: 24px; text-shadow: 0 0 4px #1b2350; }
@@ -87,7 +88,7 @@ try {
     <i class="sn" style="left:520px;top:22px">❄</i><i class="sn" style="left:850px;top:22px">❄</i>
   </div>
   <div class="left">
-    <h1><span class="ln l1">${chars('氷の軌跡、', 'a')}</span><span class="ln l2">${chars('描けば滑る', 'b')}</span></h1>
+    <h1><span class="ln l1">${chars('フィギュアスケート', 'a')}</span><span class="ln l2">${chars('の軌跡', 'b')}</span><span class="sub">〜線を描けば滑る〜</span></h1>
     <div class="lead">線を描くと、スケーターが<br><b>その通りに滑って演技！</b></div>
     <div class="tag"><span>DRAW</span><em>›</em><span>SKATE</span><em>›</em><span>SCORE</span></div>
   </div>

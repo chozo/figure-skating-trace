@@ -6,5 +6,3 @@ tests/.*.log
 .DS_Store
 dist/
 .wrangler/
-# 告知動画の BGM（npm run promo のたびに make-bgm.mjs で作り直す）
-tools/promo/bgm.wav
