@@ -1,6 +1,6 @@
 {
   "name": "figure-skating-trace",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "description": "氷の軌跡、描けば滑る — 線を描くとフィギュアスケーターがその軌跡どおりに滑るミニWebゲーム",
   "license": "MIT",
@@ -9,7 +9,8 @@
     "serve": "python3 -m http.server 8034 --bind 127.0.0.1",
     "test": "node tests/logic.test.js && node tests/combo.test.js && node tests/v6.test.js && node tests/v8.test.js && node tests/v9.test.js && node tests/v12.test.js && node tests/bgm.test.js && node tests/bgm_mutation.js",
     "test:screen": "node tests/screens.js && node tests/v6_screen.js && node tests/v8_screen.js && node tests/v9_screen.js && node tests/v12_screen.js && node tests/combo_screen.js && node tests/bgm_screen.js",
-    "strips": "node tests/strip.js && node tests/strip_v3.js && node tests/strip_glide.js"
+    "strips": "node tests/strip.js && node tests/strip_v3.js && node tests/strip_glide.js",
+    "ogp": "node tools/ogp/make-ogp.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.65.1",

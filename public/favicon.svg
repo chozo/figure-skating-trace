@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- フィギュアスケートのシューズ（横向き・つま先が右）。背景は透過 -->
+  <g stroke="#1b2350" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ブレード（つま先側にトウピック） -->
+    <path d="M7 55 H50 C55 55 58 52 58 48 L56 47 C55 50 53 51 50 51 H9 Z" fill="#dfe8f2"/>
+    <!-- 支柱 -->
+    <path d="M14 47 V52 M46 47 V51" fill="none"/>
+    <!-- ブーツ -->
+    <path d="M15 5 H33 L35 23 C43 27 53 30 54 38 C55 43 52 47 48 47 H13 C11 47 10 45 10 43 L12 24 Z" fill="#ff5fa8"/>
+    <!-- 履き口の折り返し -->
+    <path d="M14 5 H34 L34.6 11 H13.4 Z" fill="#fff"/>
+    <!-- かかと -->
+    <path d="M10.5 38 H19 V47 H13 C11 47 10 45 10 43 Z" fill="#c2186b"/>
+  </g>
+  <!-- 靴ひも -->
+  <path d="M30 15 L37 19 M30 21 L39 25 M33 26 L42 29" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- きらり -->
+  <path d="M51 6 L53 12 L59 14 L53 16 L51 22 L49 16 L43 14 L49 12 Z" fill="#ffd23f" stroke="#1b2350" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

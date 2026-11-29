@@ -49,16 +49,18 @@ const threeScript = [
 const logic = fs.readFileSync(path.join(__dirname, 'src/logic.js'), 'utf8');
 const src = fs.readFileSync(path.join(__dirname, 'src/game.html'), 'utf8');
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
-let html = src.replace('/*__THREE__*/', () => safe(threeScript)).replace('/*__LOGIC__*/', () => safe(logic));
+// v14：favicon（public/favicon.svg）を data URI にしてタブのアイコンとタイトル画面のシューズに使う（単一ファイルのまま）
+const favicon = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, 'public/favicon.svg')).toString('base64');
+let html = src.replace('/*__THREE__*/', () => safe(threeScript)).replace('/*__LOGIC__*/', () => safe(logic)).split('__FAVICON__').join(favicon);
 
 // 地雷チェック：リンクタグ（a＋href）はソースにも成果物にも置かない（配信先プレビューが真っ黒になる）
 for (const [name, text] of [['src/game.html', src], ['src/logic.js', logic], ['index.html', html]]) {
   if (/<a\s+href\s*=/i.test(text)) { console.error(`ERROR: link tag (a+href) found in ${name} — build aborted`); process.exit(1); }
 }
 // 外部読み込み（script src / link href / http の src・href / CSS url(http) / 動的 import / @font-face）があれば失敗
-if (/<script[^>]+src=|<link[^>]+href=|(src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|import\s*\(\s*["']https?:|@font-face/i.test(html)) {
+if (/<script[^>]+src=|<link[^>]+href=(?!["']data:)|(src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|import\s*\(\s*["']https?:|@font-face/i.test(html)) {
   console.error('ERROR: external reference found — build aborted'); process.exit(1);
 }
-if (html.includes('/*__THREE__*/') || html.includes('/*__LOGIC__*/')) { console.error('ERROR: placeholder left'); process.exit(1); }
+if (html.includes('/*__THREE__*/') || html.includes('/*__LOGIC__*/') || html.includes('__FAVICON__')) { console.error('ERROR: placeholder left'); process.exit(1); }
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log(`built index.html (${(html.length / 1024 / 1024).toFixed(2)} MB, three r${threeVersion.split('.')[1]}, ${coreNames.length + modNames.length} exports)`);
