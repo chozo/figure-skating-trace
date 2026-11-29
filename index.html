@@ -155,6 +155,10 @@
   .badge.over { background: #444c58; color: #d8dee6; }
   #noEl { padding: 14px; text-align: center; font-size: 13px; color: #b9d6e6; }
   #result .btns { display: flex; flex-direction: column; gap: 10px; width: 70%; margin: auto 0 7%; }
+  /* v15：「タイトルへ戻る」を追加。表は画面に収まらないときだけ縮んでスクロールし、ボタンは必ず画面内に残す */
+  #tblWrap { flex: 0 1 auto; min-height: 0; }
+  #result .btns { flex: none; margin-top: 14px; }
+  #result .btn.back { padding: 9px 0; font-size: 15px; letter-spacing: .08em; color: #cfeaf7; background: transparent; box-shadow: 0 0 0 1.5px rgba(200,240,255,.35) inset; }
 </style>
 </head>
 <body>
@@ -218,6 +222,7 @@
     <div class="btns">
       <button class="btn" id="againBtn">もう一度描く</button>
       <button class="btn sub" id="replayBtn">同じ線でもう一度見る</button>
+      <button class="btn back" id="titleBtn">タイトルへ戻る</button>
     </div>
   </div>
 </div>
@@ -82274,6 +82279,8 @@ return __core;
   var L = IceLogic, RINK = L.RINK;
   var params = new URLSearchParams(location.search);
   var DEBUG = params.has('debug');
+  var PROMO = params.has('promo'); // v16：告知動画の撮影（tools/promo）。window.__game を公開する
+  var gt = 0, manual = false; // v16：ゲーム内の時刻（秒）。撮影中（manual）は __game.step(dt) だけで進む
   var $ = function (id) { return document.getElementById(id); };
   var app = $('app'), dc = $('draw'), dctx = dc.getContext('2d'), glc = $('gl');
   var AW = 360, AH = 640, DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -82335,13 +82342,13 @@ return __core;
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#9fe6ff'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(4, s * 0.5), 0, 6.2832); ctx.fill();
     ctx.restore();
   }
-  var titleTrace = L.sampleTrace(), titleT0 = performance.now();
+  var titleTrace = L.sampleTrace(), titleT0 = 0;
   function redraw2D() {
     var ctx = dctx; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, AW, AH);
     if (phase !== 'title' && phase !== 'draw') return;
     drawRinkMarks(ctx, toPx, view.s, { faint: phase === 'title' });
     if (phase === 'title') {
-      var u = ((performance.now() - titleT0) / 7000) % 1.25;
+      var u = ((gt - titleT0) / 7) % 1.25;
       strokeTrace(ctx, titleTrace, toPx, view.s, Math.floor(Math.min(1, u) * titleTrace.length));
     } else strokeTrace(ctx, path, toPx, view.s);
   }
@@ -82358,25 +82365,34 @@ return __core;
   var msgTimer = 0;
   function showMsg(t, ms) { var m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(msgTimer); msgTimer = setTimeout(function () { m.classList.remove('show'); }, ms || 1600); }
   function evPos(e) { var r = dc.getBoundingClientRect(); return toM((e.clientX - r.left) * AW / r.width, (e.clientY - r.top) * AH / r.height); }
-  dc.addEventListener('pointerdown', function (e) {
-    if (phase !== 'draw') return;
+  // v16：指を置く・動かす処理は、ポインタイベントと撮影用の __game.touch* で同じ関数を通す（m はメートル座標）
+  function drawDown(m) {
+    if (phase !== 'draw') return false;
     ensureAudio();
-    e.preventDefault();
-    try { dc.setPointerCapture(e.pointerId); } catch (_) {}
-    drawing = true; path = [L.clampToRink(evPos(e))]; $('msg').classList.remove('show');
-    Snd.drawOn(true); updateLen(); redraw2D();
-  });
-  dc.addEventListener('pointermove', function (e) {
+    drawing = true; path = [L.clampToRink(m)]; $('msg').classList.remove('show');
+    Snd.drawOn(true); updateLen(); redraw2D(); return true;
+  }
+  function drawMove(ms) {
     if (!drawing || phase !== 'draw') return;
-    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
     var moved = 0;
-    for (var i = 0; i < evs.length; i++) {
-      var p = L.clampToRink(evPos(evs[i])), last = path[path.length - 1], d = Math.hypot(p.x - last.x, p.y - last.y);
+    for (var i = 0; i < ms.length; i++) {
+      var p = L.clampToRink(ms[i]), last = path[path.length - 1], d = Math.hypot(p.x - last.x, p.y - last.y);
       if (d < 0.12) continue;
       if (pathLen() + d > L.P.MAX_LEN) break;
       path.push(p); moved += d;
     }
     if (moved) { Snd.drawSpeed(moved); updateLen(); redraw2D(); }
+  }
+  dc.addEventListener('pointerdown', function (e) {
+    if (phase !== 'draw') return;
+    e.preventDefault();
+    try { dc.setPointerCapture(e.pointerId); } catch (_) {}
+    drawDown(evPos(e));
+  });
+  dc.addEventListener('pointermove', function (e) {
+    if (!drawing || phase !== 'draw') return;
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+    drawMove(evs.map(evPos));
   });
   function endDraw() {
     if (!drawing) return; drawing = false; Snd.drawOn(false);
@@ -82407,6 +82423,7 @@ return __core;
   $('skipBtn').onclick = function () { Snd.click(); showResult(); };
   $('againBtn').onclick = function () { Snd.click(); Snd.stopMusic(); path = []; updateLen(); setPhase('draw'); };
   $('replayBtn').onclick = function () { Snd.click(); startPerf(lastRaw); };
+  $('titleBtn').onclick = function () { Snd.click(); Snd.stopMusic(); path = []; updateLen(); titleT0 = gt; setPhase('title'); };
 
   // ---------- Three.js ----------
   var renderer, scene, camera, skater, trace = null, shadow, particles;
@@ -82793,6 +82810,7 @@ return __core;
 
   // ---------- サウンド（WebAudio 合成のみ） ----------
   var AC = null, master = null, noiseBuf = null;
+  var sfxAt = null; function sfxNow() { return sfxAt != null ? sfxAt : AC.currentTime; } // v16：書き出し時は鳴らす時刻を外から渡す
   function ensureAudio() {
     if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
     var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -82814,8 +82832,8 @@ return __core;
     function noise(t, dur, type, f, q, peak, a, f2) { var s = AC.createBufferSource(); s.buffer = noiseBuf; var bf = AC.createBiquadFilter(); bf.type = type; bf.frequency.setValueAtTime(f, t); if (f2) bf.frequency.exponentialRampToValueAtTime(f2, t + dur); bf.Q.value = q; var g = AC.createGain(); env(g, t, a || 0.01, peak, dur); s.connect(bf); bf.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.1); }
     var ok = function () { return !!AC; };
     return {
-      click: function () { if (!ok()) return; tone('sine', 880, AC.currentTime, 0.005, 0.12, 0.08, 1320); },
-      nope: function () { if (!ok()) return; tone('triangle', 300, AC.currentTime, 0.01, 0.15, 0.2, 200); },
+      click: function () { if (!ok()) return; tone('sine', 880, sfxNow(), 0.005, 0.12, 0.08, 1320); },
+      nope: function () { if (!ok()) return; tone('triangle', 300, sfxNow(), 0.01, 0.15, 0.2, 200); },
       drawOn: function (on) {
         if (!ok()) return; var t = AC.currentTime;
         if (on && !drawOsc) { drawOsc = AC.createOscillator(); drawGain = AC.createGain(); drawOsc.type = 'sine'; drawOsc.frequency.value = 520; drawGain.gain.value = 0; drawOsc.connect(drawGain); drawGain.connect(master); drawOsc.start(); }
@@ -82828,15 +82846,15 @@ return __core;
         scrapeGain.gain.setTargetAtTime(lvl * 0.07, AC.currentTime, 0.08);
       },
       stopScrape: function () { if (scrapeGain) scrapeGain.gain.setTargetAtTime(0, AC.currentTime, 0.1); },
-      pick: function () { if (!ok()) return; var t = AC.currentTime; noise(t, 0.07, 'highpass', 5000, 1.5, 0.3, 0.002); tone('triangle', 1800, t, 0.002, 0.06, 0.05, 900); },
-      takeoff: function () { if (!ok()) return; var t = AC.currentTime; noise(t, 0.35, 'bandpass', 800, 1.2, 0.25, 0.02, 3000); tone('sine', 300, t, 0.01, 0.08, 0.3, 700); },
-      land: function () { if (!ok()) return; var t = AC.currentTime; noise(t, 0.25, 'highpass', 2500, 0.7, 0.35, 0.003); tone('sine', 120, t, 0.005, 0.3, 0.18, 60); },
-      fall: function () { if (!ok()) return; var t = AC.currentTime; tone('sine', 140, t, 0.005, 0.5, 0.35, 45); noise(t, 0.5, 'lowpass', 900, 0.5, 0.35, 0.005); noise(t + 0.05, 0.8, 'highpass', 2000, 0.5, 0.12, 0.01); },
-      spin: function (dur) { if (!ok()) return; var t = AC.currentTime; for (var i = 0; i < 6; i++) tone('sine', 660 * Math.pow(1.122, i), t + i * 0.35, 0.05, 0.05, 0.6); noise(t, dur * 0.8, 'bandpass', 2000, 2, 0.06, 0.4, 5000); },
-      steps: function (dur) { if (!ok()) return; var t = AC.currentTime; for (var x = 0; x < dur; x += 0.19) noise(t + x, 0.06, 'highpass', 4000 + (Math.round(x / 0.19) % 2) * 1500, 1, 0.18, 0.002); },
-      chime: function () { if (!ok()) return; var t = AC.currentTime; [1047, 1319, 1568, 2093].forEach(function (f, i) { tone('triangle', f, t + i * 0.08, 0.005, 0.12, 0.5); }); },
-      applause: function () { if (!ok()) return; var t = AC.currentTime; for (var i = 0; i < 90; i++) noise(t + Math.random() * 2.6, 0.05, 'bandpass', 1500 + Math.random() * 2500, 1.5, 0.05 + Math.random() * 0.06, 0.003); },
-      fanfare: function () { if (!ok()) return; var t = AC.currentTime + 0.05; [523, 659, 784, 1047].forEach(function (f, i) { tone('triangle', f, t + i * 0.11, 0.01, 0.16, 0.45); tone('sine', f / 2, t + i * 0.11, 0.01, 0.08, 0.5); }); tone('triangle', 1319, t + 0.5, 0.01, 0.14, 1.0); },
+      pick: function () { if (!ok()) return; var t = sfxNow(); noise(t, 0.07, 'highpass', 5000, 1.5, 0.3, 0.002); tone('triangle', 1800, t, 0.002, 0.06, 0.05, 900); },
+      takeoff: function () { if (!ok()) return; var t = sfxNow(); noise(t, 0.35, 'bandpass', 800, 1.2, 0.25, 0.02, 3000); tone('sine', 300, t, 0.01, 0.08, 0.3, 700); },
+      land: function () { if (!ok()) return; var t = sfxNow(); noise(t, 0.25, 'highpass', 2500, 0.7, 0.35, 0.003); tone('sine', 120, t, 0.005, 0.3, 0.18, 60); },
+      fall: function () { if (!ok()) return; var t = sfxNow(); tone('sine', 140, t, 0.005, 0.5, 0.35, 45); noise(t, 0.5, 'lowpass', 900, 0.5, 0.35, 0.005); noise(t + 0.05, 0.8, 'highpass', 2000, 0.5, 0.12, 0.01); },
+      spin: function (dur) { if (!ok()) return; var t = sfxNow(); for (var i = 0; i < 6; i++) tone('sine', 660 * Math.pow(1.122, i), t + i * 0.35, 0.05, 0.05, 0.6); noise(t, dur * 0.8, 'bandpass', 2000, 2, 0.06, 0.4, 5000); },
+      steps: function (dur) { if (!ok()) return; var t = sfxNow(); for (var x = 0; x < dur; x += 0.19) noise(t + x, 0.06, 'highpass', 4000 + (Math.round(x / 0.19) % 2) * 1500, 1, 0.18, 0.002); },
+      chime: function () { if (!ok()) return; var t = sfxNow(); [1047, 1319, 1568, 2093].forEach(function (f, i) { tone('triangle', f, t + i * 0.08, 0.005, 0.12, 0.5); }); },
+      applause: function () { if (!ok()) return; var t = sfxNow(); for (var i = 0; i < 90; i++) noise(t + Math.random() * 2.6, 0.05, 'bandpass', 1500 + Math.random() * 2500, 1.5, 0.05 + Math.random() * 0.06, 0.003); },
+      fanfare: function () { if (!ok()) return; var t = sfxNow() + 0.05; [523, 659, 784, 1047].forEach(function (f, i) { tone('triangle', f, t + i * 0.11, 0.01, 0.16, 0.45); tone('sine', f / 2, t + i * 0.11, 0.01, 0.08, 0.5); }); tone('triangle', 1319, t + 0.5, 0.01, 0.14, 1.0); },
       // v11：BGM は WaltzBGM（オリジナルワルツ「氷上のワルツ」）。演技フェーズの間だけ鳴らす
       startMusic: function () {
         if (!ok()) return; this.stopMusic();
@@ -82861,8 +82879,9 @@ return __core;
 
   // ---------- ループ ----------
   var prevNow = performance.now();
-  function frame(now) {
-    var dt = Math.min(0.05, (now - prevNow) / 1000); prevNow = now;
+  // v16：1コマ進める処理（普段は requestAnimationFrame から、撮影中は __game.step から呼ぶ）
+  function update(dt) {
+    gt += dt;
     if (phase === 'title') redraw2D();
     if (phase === 'perf' && prog) {
       if (!clock.paused) {
@@ -82871,11 +82890,70 @@ return __core;
         else renderPerf(dt * clock.scale, false);
       }
     }
+  }
+  function frame(now) {
+    var dt = Math.min(0.05, (now - prevNow) / 1000); prevNow = now;
+    if (!manual) update(dt);
     requestAnimationFrame(frame);
   }
   window.addEventListener('resize', layout);
   layout(); setPhase('title'); updateLen();
   requestAnimationFrame(frame);
+
+  // ---------- 告知動画の撮影用の入口（?promo=1 / ?debug）。tools/promo と references/game-hooks.md の約束に合わせる ----------
+  if (PROMO || DEBUG) (function () {
+    var events = [], capture = false, sfxQueue = [];
+    // BGM と持続音（描く音・氷を削る音）は状態を持つので動画では鳴らさない（動画の BGM は tools/promo/bgm.wav）
+    var SKIP = { startMusic: 1, fadeMusic: 1, stopMusic: 1, drawOn: 1, drawSpeed: 1, scrape: 1, stopScrape: 1, musicInfo: 1 };
+    var orig = {};
+    Object.keys(Snd).forEach(function (k) {
+      if (typeof Snd[k] !== 'function' || k === 'musicInfo') return;
+      orig[k] = Snd[k];
+      Snd[k] = function () {
+        var args = Array.prototype.slice.call(arguments);
+        if (!SKIP[k]) events.push({ type: k, args: args });
+        if (capture) { if (!SKIP[k]) sfxQueue.push({ name: k, args: args }); return; }
+        return orig[k].apply(Snd, args);
+      };
+    });
+    function render(ctx, name, args, when) {
+      if (SKIP[name] || !orig[name]) return;
+      if (!ctx.__ice) {
+        var m = ctx.createGain(); m.gain.value = 0.7; var c = ctx.createDynamicsCompressor(); m.connect(c); c.connect(ctx.destination);
+        var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        ctx.__ice = { master: m, noise: nb };
+      }
+      var keep = [AC, master, noiseBuf];
+      AC = ctx; master = ctx.__ice.master; noiseBuf = ctx.__ice.noise; sfxAt = when;
+      try { orig[name].apply(Snd, args || []); } finally { AC = keep[0]; master = keep[1]; noiseBuf = keep[2]; sfxAt = null; }
+    }
+    var toM2 = function (x, y) { return toM(x * AW / 390, y * AH / 693); }; // 座標はゲーム画面 390×693 の CSS ピクセル
+    window.__game = {
+      manual: function (on) { manual = on !== false; },
+      step: function (dt) { update(dt); },
+      state: function () {
+        var o = { phase: phase, pathLen: Math.round(pathLen()) };
+        if (prog) { var st = L.sampleAt(prog, clock.t), tl = L.telopAt(prog, clock.t); o.t = clock.t; o.duration = prog.duration; o.kind = st.kind; o.sub = st.sub; o.telop = tl ? tl.text : null; o.score = L.scoreAt(prog, clock.t); o.total = an ? an.total : null;
+          o.pieces = prog.pieces.map(function (p) { return { kind: p.kind, sub: p.sub, t0: p.t0, t1: p.t1, fall: !!p.fall, jump: p.jump || null }; }); }
+        return o;
+      },
+      click: function (id) { $(id).click(); },
+      startWith: function (pts) { ensureAudio(); startPerf(pts); },
+      seek: function (t) { clock.t = t; renderPerf(0, true); },
+      toPx: function (m) { var q = toPx(m); return [q.x * 390 / AW, q.y * 693 / AH]; },
+      sampleTrace: function () { return L.sampleTrace(); },
+      touchDown: function (x, y) { drawDown(toM2(x, y)); },
+      touchMove: function (x, y) { drawMove([toM2(x, y)]); },
+      touchPath: function (list) { drawMove(list.map(function (q) { return toM2(q[0], q[1]); })); },
+      touchUp: function () { endDraw(); },
+      drainEvents: function () { var e = events; events = []; return e; },
+      audio: {
+        capture: function (on) { capture = on !== false; },
+        drain: function () { var q = sfxQueue; sfxQueue = []; return q; },
+        render: render
+      }
+    };
+  })();
 
   // ---------- デバッグ／検証用フック（?debug） ----------
   if (DEBUG) {

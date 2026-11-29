@@ -114,6 +114,14 @@ const check = (n, ok, d) => { if (!ok) fail++; console.log(`  ${ok ? 'PASS' : 'F
   check('デモボタンで自動演技開始', await page.evaluate(() => __ice.phase()) === 'perf');
   await page.click('#skipBtn'); await page.waitForTimeout(300);
   check('スキップで結果画面', await page.evaluate(() => __ice.phase()) === 'result');
+  // v15：「タイトルへ戻る」
+  check('[v15] 「タイトルへ戻る」ボタンが見える（画面内）', await vis('#titleBtn') && await page.evaluate(() => { const r = document.getElementById('titleBtn').getBoundingClientRect(), a = document.getElementById('app').getBoundingClientRect(); return r.bottom <= a.bottom && r.top >= a.top; }));
+  await page.click('#titleBtn'); await page.waitForTimeout(600);
+  const back = await page.evaluate(() => ({ phase: __ice.phase(), title: getComputedStyle(document.getElementById('title')).display !== 'none', result: getComputedStyle(document.getElementById('result')).display !== 'none', draw: document.getElementById('draw').style.visibility, gl: document.getElementById('gl').style.visibility, bgm: __ice.bgm().state }));
+  check('[v15] 「タイトルへ戻る」でタイトル画面へ（結果は非表示・2D リンク表示・3D 非表示・BGM 停止）', back.phase === 'title' && back.title && !back.result && back.draw === 'visible' && back.gl === 'hidden' && back.bgm !== 'playing' && back.bgm !== 'fading', JSON.stringify(back));
+  await shot('11b_back_to_title');
+  await page.click('#goDraw'); await page.waitForTimeout(300);
+  check('[v15] 戻ったタイトルから「描く！」で描くフェーズ（線は空）', await page.evaluate(() => __ice.phase() === 'draw' && __ice.path().length === 0));
 
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
   check('成果物に a+href のリンクタグなし', !/<a\s+href\s*=/i.test(html));

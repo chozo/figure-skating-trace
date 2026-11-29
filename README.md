@@ -4,7 +4,7 @@
 
 ## 引き継ぎメモ（2026-11-29、Muse VM側から Mac mini の Claude Code へ）
 
-- 現在の正本はこのフォルダ（`~/lab/product/07_webgame/034_figure-skating-trace/app/`）。現行バージョンは **v14**。
+- 現在の正本はこのフォルダ（`~/lab/product/07_webgame/034_figure-skating-trace/app/`）。現行バージョンは **v15**。
 - ここまでの開発は Muse VM 上の Claude Code が担当し、Muse（本体）が仕様書（SPEC*.md）と検証・受け渡しを行った。今後は Mac mini の Claude Code が続きを担当する前提。
 - 公開先のURLスラッグは **figure-skating-trace** に決定済み（既存作 `figure-skating-jump` とシリーズで揃えた）。公開番号は No.034。
 - Notion「ゲームアイデア」DB の記録（確度：仕掛中）に仕様決定事項の要約がある。
@@ -14,9 +14,9 @@
 
 1. **描くフェーズ**（真上2D）：30m×60mリンクに指／マウスで1本の線を描く。線の長さは最低40m／最大500m（v13で350m→500m）。
 2. **演技フェーズ**（Three.js 3D）：スケーターが線どおりに滑り、要素が自動で入る。放送風テロップ（要素名・基礎点・GOE）、演技中のみBGM、最終ポーズでフェードアウト。
-3. **結果画面**：要素ごとの内訳（基礎点・GOE・判定）と合計点。「もう一度描く」「同じ線でもう一度見る」。
+3. **結果画面**：要素ごとの内訳（基礎点・GOE・判定）と合計点。「もう一度描く」「同じ線でもう一度見る」「タイトルへ戻る」（v15で追加）。
 
-## 現在の仕様（v14時点の決定事項）
+## 現在の仕様（v15時点の決定事項）
 
 - **要素の上限**（本物のフリー準拠）：ジャンプ7・スピン3・ステップ1・コレオ1。超過は0点。
 - **軌跡→要素**：長い直線→ジャンプ、小さい輪→スピン、S字連続→ステップ、交差／8の字→コレオ。
@@ -37,13 +37,14 @@
 - `public/favicon.svg` — ファビコン（フィギュアスケートのシューズ、背景透過）。ビルドで data URI にして `index.html` に埋め込み、タイトル画面のシューズにも使う。
 - `public/ogp.png` — SNS 共有用の OGP 画像（1200×630）。`npm run ogp`（`tools/ogp/make-ogp.mjs`）で、実際のゲーム画面（描く画面・演技中のトリプルアクセル）を撮って合成し直せる。演技は `?debug` の `__ice.seek` で時刻を止めて撮るので毎回同じ絵になる。`index.html` の og:image は公開先 `https://game.chozo.net/figure-skating-trace/ogp.png` を指す（公開時に `public/` の中身を同じフォルダへ置く）。
 - `build.js` — `npm run build`（= `node build.js`）で `index.html` を生成する。Three.js（three.core.js / three.module.js）は `node_modules/three/build/` から読む。
-- `package.json` — 開発用の依存（`three@0.187.0`、`playwright-core`）と npm scripts。最初に `npm install` する。
+- `package.json` — 開発用の依存（`three@0.187.0`、`playwright-core`、`wrangler`）と npm scripts。最初に `npm install` する。
+- `wrangler.jsonc`・`tools/build-dist.mjs` — Cloudflare への公開設定と、公開用ファイル（`dist/figure-skating-trace/`）の書き出し。
 - `tests/` — Node の論理テストと Playwright の画面テスト。画面テストは `tests/pw.js` 経由で、playwright-core とインストール済みの Google Chrome（ヘッドレス）を使う（Playwright 同梱の Chromium のダウンロードは不要）。撮影した画像は `shots/` に出る。
   - `npm test` — 論理テスト（logic / combo / v6 / v8 / v9 / v12 / bgm / bgm_mutation）
   - `npm run test:screen` — 画面テスト（screens / v6 / v8 / v9 / v12 / combo / bgm の *_screen.js）。全部で約3〜4分
   - `npm run strips` — 連続コマのコンタクトシート撮影（strip / strip_v3 / strip_glide）
   - v8 / v9 / v12 のテストと v9_screen には、もともと旧版（v7・v8・v11 の backup）との突き合わせがあった。backup が Mac mini に無いため 2026-11-29 に外し、各版単体で決まる検査だけを残した（v12 は「4回転アクセルがランダム軌跡でも出ない」検査を追加、v9_screen の結果画面の得点は現行 `src/logic.js` の値と照合）
-- `SPEC.md`〜`SPEC_v14.md` — 各バージョンの仕様書（経緯の記録。現行仕様はこのREADME冒頭と SPEC_v14 までの累積）。
+- `SPEC.md`〜`SPEC_v15.md` — 各バージョンの仕様書（経緯の記録。現行仕様はこのREADME冒頭と SPEC_v15 までの累積）。
 - `v1_backup/`〜`v11_backup/` は VM 側にのみ残し、Mac mini へはコピーしていない。
 
 ## 守ること（重要）
@@ -54,12 +55,27 @@
 - 検証報告は「コード／テストで確認したこと」「画面で見えた挙動」「未確認」を分けて書く。得点の数値検証と、画面で見えた挙動は別物として伝える。
 - 仕様変更や決定があったら、コードだけでなく Notion「ゲームアイデア」DB の記録への反映まで行う。
 
-## 未確認・既知の癖（v14時点）
+## 未確認・既知の癖（v15時点）
 
 - 実機での指の手触り・フレームレート・音の聴き取り（BGMワルツの明るさ・音量バランス含む）は未確認。
 - スピンの入りは仕様想定（後ろ向きで流れ込む）に対して実装は前向き始まりのまま。ユーザーが気になると言えば直す、と伝えてある（未決定）。
 - 線が長いほど演技も長くなる（322mで約74秒、500mの周回で約96秒の試算）。上限いっぱいの長さの感じは試遊待ち。
 - 上手い軌跡の目安は約80点（v12で79.10。アクセル上限の影響）。
+
+## 公開
+
+- 公開URL：https://game.chozo.net/figure-skating-trace/ （Cloudflare Workers + Static Assets、Worker 名 `figure-skating-trace`、ゾーン `chozo.net`、workers.dev は使わない）
+- 初回公開：2026-11-29。公開URLでタイトル → デモ演技 → 結果画面までエラーなしを確認。favicon.svg・ogp.png・og:image も取得できることを確認。スマホ実機での確認は未実施。
+- 公開手順：`npm run deploy`（= `npm run build` → `wrangler deploy`）。`npm run build` は `index.html` を作り、`tools/build-dist.mjs` で `dist/figure-skating-trace/` を空にしてから `index.html` と `public/` の中身（favicon.svg・ogp.png）をコピーする。設定は `wrangler.jsonc`（routes：`game.chozo.net/figure-skating-trace` と `/*`）。事前確認は `npx wrangler deploy --dry-run`。
+
+## 告知動画
+
+- 作り直し：`npm run promo`（ビルド → `tools/promo/make-bgm.mjs` で BGM を合成 → `tools/promo/record.mjs` でヘッドレス Chrome で 1 コマずつ撮影して MP4 に書き出し）。
+- 出力：アプリの隣の `../video/`（リポジトリには含めない）。`figure-skating-trace-promo.mp4`（縦型 1080×1920・30fps・約 30 秒・-14 LUFS）、`-promo-cover.jpg`（表紙）、`-promo-sheet.jpg`（2 秒おきの一覧）。途中ファイルは `../video/work/`。
+- 確認用：`PROMO_EVERY=15 node tools/promo/record.mjs` で 15 コマおきの一覧（`-promo-preview.jpg`）だけ作る。音だけ直すときは `PROMO_ENCODE_ONLY=1 node tools/promo/record.mjs`（撮り直さない）。
+- 台本：`tools/promo/scenario.js`（つかみの 4回転ルッツのスロー → タイトル → 線を描く → ×3 早送りの演技 → 急カーブ直後の転倒 → 結果の合計点 → エンドカード）。見た目は `tools/promo/promo.css`（タイトル画面と同じ配色）。`tools/promo/package.json` で、このフォルダだけ ES モジュール扱いにしている。
+- 音：効果音はゲームの WebAudio 合成をそのまま書き出し、BGM は `make-bgm.mjs` で一から合成したポップな曲（外部音源なし）。ゲームのワルツ BGM・描く音・氷を削る音は動画では鳴らさない。BGM の音量は効果音より約 12 dB 小さく（`volume: 0.08`）。
+- ゲーム側の入口：`?promo=1`（または `?debug`）のときだけ `window.__game` を公開する（`manual` / `step` / `state` / `click` / `startWith` / `seek` / `toPx` / `touchDown`・`touchMove`・`touchPath`・`touchUp` / `drainEvents` / `audio.capture`・`drain`・`render`）。普段の遊び方・見た目は変わらない。メインループは `update(dt)` に分け、タイトル画面の線のアニメーションはゲーム内時刻で動く。
 
 ## リポジトリ
 
@@ -305,3 +321,12 @@ BGM 以外（軌跡解析・要素・動き・カメラ・採点）は v3 のま
 ### テスト
 
 - `npm test`・`npm run test:screen` 全パス。タイトル画面は 390×693／360×640／PC で撮影して収まりを確認、ファビコンは 16px〜192px・白／黒／透過の背景で確認。
+
+## v15 修正（2026-11-29、SPEC_v15.md）— 結果画面に「タイトルへ戻る」
+
+- 結果画面に「タイトルへ戻る」ボタン（`#titleBtn`）を追加。BGM を止め、線を空にしてタイトル画面へ戻る。
+- 結果の表は画面に収まらないときだけ縮んでスクロールし、3 つのボタンは小さい画面（360×640）でも画面内に収まる。
+
+### テスト
+
+- `tests/screens.js` に [v15] 3 件（ボタンが画面内に見える・タイトルへ戻る・戻った後に「描く！」で描くフェーズ）。`npm test`・`npm run test:screen` 全パス。
