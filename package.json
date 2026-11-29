@@ -1,6 +1,6 @@
 {
   "name": "figure-skating-trace",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "description": "フィギュアスケートの軌跡 〜線を描けば滑る〜 — 線を描くとフィギュアスケーターがその軌跡どおりに滑るミニWebゲーム",
   "license": "MIT",
