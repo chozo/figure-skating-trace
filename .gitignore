@@ -1,0 +1,6 @@
+node_modules/
+# 画面テストの撮影結果（npm run test:screen / strips で再生成できる）
+shots/
+# 旧環境（VM）の画面テストのログ
+tests/.*.log
+.DS_Store

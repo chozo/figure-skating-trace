@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>氷の軌跡、描けば滑る</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050a18; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; color: #fff; }
+  #app { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #1b2d5c 0%, #0a1430 60%, #060b1c 100%); touch-action: none; }
+  #gl, #draw { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #gl { visibility: hidden; }
+  .hide { display: none !important; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  .layer button { pointer-events: auto; font-family: inherit; border: 0; cursor: pointer; }
+  .btn { padding: 14px 0; border-radius: 999px; font-size: 20px; font-weight: 800; letter-spacing: .12em; color: #06203a;
+    background: linear-gradient(180deg, #e9fbff, #8fdcf5); box-shadow: 0 0 0 2px rgba(255,255,255,.6) inset, 0 6px 18px rgba(80,200,255,.35); transition: transform .08s, opacity .2s; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { color: #dff6ff; background: rgba(255,255,255,.08); box-shadow: 0 0 0 1.5px rgba(200,240,255,.55) inset; }
+  .btn.dim { opacity: .45; }
+
+  /* タイトル */
+  #title { display: flex; flex-direction: column; align-items: center; background: linear-gradient(180deg, rgba(6,12,30,.88) 0%, rgba(6,12,30,.35) 34%, rgba(6,12,30,.25) 62%, rgba(6,12,30,.9) 100%); }
+  #title h1 { margin: 12% 0 0; font-size: 38px; line-height: 1.25; font-weight: 900; text-align: center; letter-spacing: .04em;
+    background: linear-gradient(180deg, #ffffff 30%, #9fe6ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 12px rgba(120,220,255,.55)); }
+  #title h1 span { display: block; font-size: 30px; }
+  #title .tag { margin-top: 10px; font-size: 13px; letter-spacing: .35em; color: #a9d8ef; }
+  #title .how { margin-top: auto; width: 84%; font-size: 13.5px; line-height: 1.75; color: #e6f6ff; background: rgba(5,15,40,.62); border-radius: 14px; padding: 12px 14px; box-shadow: 0 0 0 1px rgba(150,220,255,.25) inset; }
+  #title .how b { color: #9fe6ff; }
+  #title .btns { display: flex; flex-direction: column; gap: 12px; width: 70%; margin: 18px 0 9%; }
+
+  /* 描くフェーズ */
+  #drawUI .head { position: absolute; left: 0; right: 0; top: 2.2%; text-align: center; }
+  #drawUI .head .t1 { font-size: 18px; font-weight: 800; letter-spacing: .06em; text-shadow: 0 0 10px rgba(100,200,255,.6); }
+  #drawUI .head .t2 { margin-top: 4px; font-size: 11.5px; color: #b8dcef; }
+  #lenBar { position: absolute; left: 12%; right: 12%; top: 10.6%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #lenFill { height: 100%; width: 0; background: linear-gradient(90deg, #4fc3f7, #b2f5ff); transition: background .2s; }
+  #lenFill.ok { background: linear-gradient(90deg, #7cf5b0, #e2ffb0); }
+  #lenTxt { position: absolute; right: 12%; top: 11.6%; font-size: 11px; color: #cfeaf7; font-variant-numeric: tabular-nums; }
+  #msg { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font-size: 19px; font-weight: 800; color: #fff; opacity: 0; transition: opacity .25s; text-shadow: 0 0 10px #000, 0 0 4px #000; }
+  #msg.show { opacity: 1; }
+  #drawUI .foot { position: absolute; left: 6%; right: 6%; bottom: 2.6%; display: flex; gap: 10px; }
+  #drawUI .foot .btn { flex: 1; font-size: 17px; letter-spacing: .06em; }
+  #drawUI .foot .btn.main { flex: 1.5; }
+
+  /* 演技フェーズ */
+  #telop { position: absolute; left: 4%; right: 4%; top: 7.2%; display: flex; align-items: stretch; transform: translateX(-110%); transition: transform .35s cubic-bezier(.2,.9,.25,1); }
+  #telop.show { transform: none; }
+  #telop .bar { width: 7px; background: linear-gradient(180deg, #ffd56b, #ff9f43); border-radius: 3px 0 0 3px; }
+  #telop .box { flex: 1; background: linear-gradient(90deg, rgba(8,20,55,.92), rgba(20,50,110,.78)); padding: 7px 12px 8px; border-radius: 0 6px 6px 0; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  #telop .lab { font-size: 9.5px; letter-spacing: .3em; color: #9fc7e8; }
+  #telop .nm { font-size: 22px; font-weight: 900; letter-spacing: .04em; line-height: 1.2; }
+  #telop .nm.combo { font-size: 17px; word-break: keep-all; line-height: 1.25; } /* v5：コンビネーション名は「＋」の後でだけ折り返す */
+  #telop .sb { font-size: 13px; font-weight: 800; color: #ffd56b; min-height: 16px; }
+  #telop .sb.bad { color: #ff7b8a; }
+  #telop .sb.warn { color: #ffb36b; }
+  #bonus { position: absolute; right: 4%; top: 18.6%; padding: 5px 12px; border-radius: 999px; background: rgba(255,214,107,.95); color: #3a2400; font-size: 13px; font-weight: 900; opacity: 0; transform: scale(.8); transition: opacity .25s, transform .25s; }
+  #bonus.show { opacity: 1; transform: none; }
+  #hud { position: absolute; left: 4%; right: 4%; top: 1.6%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  #score { font-weight: 800; letter-spacing: .06em; text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+  #score b { font-size: 18px; color: #bff1ff; }
+  #skipBtn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e8f7ff; background: rgba(0,0,0,.35); box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset; }
+  #camTag { position: absolute; left: 4%; bottom: 1.6%; font-size: 10px; letter-spacing: .2em; color: rgba(220,240,255,.6); }
+
+  /* 結果 */
+  #result { display: flex; flex-direction: column; align-items: center; background: rgba(4,10,28,.8); pointer-events: auto; }
+  #result h2 { margin: 7% 0 2px; font-size: 15px; letter-spacing: .4em; color: #9fd6f2; font-weight: 700; }
+  #total { font-size: 54px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(120,220,255,.6); line-height: 1.1; }
+  #total small { font-size: 16px; color: #bfe6f7; margin-left: 4px; }
+  #tblWrap { width: 90%; margin-top: 8px; max-height: 56%; overflow-y: auto; border-radius: 10px; background: rgba(255,255,255,.04); box-shadow: 0 0 0 1px rgba(160,220,255,.18) inset; }
+  #tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  #tbl th { font-size: 10px; letter-spacing: .15em; color: #8fb9d4; font-weight: 600; padding: 7px 6px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.12); }
+  #tbl td { padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: middle; }
+  #tbl td.n { color: #7fa3bd; width: 18px; font-size: 11px; }
+  #tbl td.pt { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #tbl th.pt { text-align: right; }
+  #tbl .cmb { word-break: keep-all; } /* v5：コンビネーションは「＋」の後でだけ折り返す */
+  #tbl .note { display: block; font-size: 10px; color: #ffb36b; margin-top: 1px; }
+  /* v6：GOE 列・後半ボーナス注記 */
+  #tbl { font-size: 12.5px; }
+  #tbl th, #tbl td { padding-left: 4px; padding-right: 4px; }
+  #tbl td.pt, #tbl th.pt { white-space: nowrap; }
+  #tbl td.bv small { display: block; font-size: 9.5px; font-weight: 700; color: #8ff0c4; }
+  #tbl td.goe { font-weight: 700; color: #bfe6f7; }
+  #tbl td.goe.pos { color: #8ff0c4; }
+  #tbl td.goe.neg { color: #ff8b98; }
+  #tbl .bonus { display: block; font-size: 10px; color: #8ff0c4; margin-top: 1px; font-weight: 700; }
+  #tbl td.sum { font-size: 14px; }
+  #telop .goe { font-size: 11px; font-weight: 700; color: #a8ecff; min-height: 0; margin-top: 1px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+  .badge.ok { background: #1f6f4f; color: #c9ffe6; }
+  .badge.downgrade { background: #8a5414; color: #ffe2b8; }
+  .badge.fall { background: #8c1d2f; color: #ffd0d7; }
+  .badge.over { background: #444c58; color: #d8dee6; }
+  #noEl { padding: 14px; text-align: center; font-size: 13px; color: #b9d6e6; }
+  #result .btns { display: flex; flex-direction: column; gap: 10px; width: 70%; margin: auto 0 7%; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <canvas id="draw"></canvas>
+
+  <div id="title" class="layer">
+    <h1>氷の軌跡、<span>描けば滑る</span></h1>
+    <div class="tag">DRAW · SKATE · SCORE</div>
+    <div class="how">
+      リンクを指でなぞって<b>1本の線</b>を描くと、スケーターがその通りに滑って演技します。<br>
+      <b>まっすぐ</b>はジャンプ、<b>小さな輪</b>はスピン、<b>くねくね</b>はステップ、<b>線の交差</b>はコレオ。急な角のすぐ後のジャンプは失敗しやすい。
+    </div>
+    <div class="btns">
+      <button class="btn" id="goDraw">描く</button>
+      <button class="btn sub" id="goDemo">デモを見る</button>
+    </div>
+  </div>
+
+  <div id="drawUI" class="layer hide">
+    <div class="head"><div class="t1">リンクに1本の線を描こう</div><div class="t2">指を離すまでが1本。描き直すと新しい線になります</div></div>
+    <div id="lenBar"><div id="lenFill"></div></div>
+    <div id="lenTxt">0m / 40m　上限 500m</div>
+    <div id="msg"></div>
+    <div class="foot">
+      <button class="btn sub" id="redrawBtn">描き直し</button>
+      <button class="btn main dim" id="startBtn">演技スタート</button>
+    </div>
+  </div>
+
+  <div id="perfUI" class="layer hide">
+    <div id="hud"><div id="score">TES <b id="scoreV">0.00</b></div><button id="skipBtn">スキップ ▶▶</button></div>
+    <div id="telop"><div class="bar"></div><div class="box"><div class="lab" id="telopLab">ELEMENT</div><div class="nm" id="telopNm"></div><div class="sb" id="telopSb"></div><div class="goe" id="telopGoe"></div></div></div>
+    <div id="bonus"></div>
+    <div id="camTag"></div>
+  </div>
+
+  <div id="result" class="layer hide">
+    <h2>RESULT</h2>
+    <div id="total">0.00<small>点</small></div>
+    <div id="tblWrap"><table id="tbl"><thead><tr><th></th><th>要素</th><th>判定</th><th class="pt">基礎点</th><th class="pt">GOE</th><th class="pt">得点</th></tr></thead><tbody id="tbody"></tbody></table><div id="noEl" class="hide">要素なし（ゆるやかな滑走のみ）。まっすぐな線や小さな輪を入れてみよう</div></div>
+    <div class="btns">
+      <button class="btn" id="againBtn">もう一度描く</button>
+      <button class="btn sub" id="replayBtn">同じ線でもう一度見る</button>
+    </div>
+  </div>
+</div>
+<script>
+/*__THREE__*/
+</script>
+<script>
+/*__LOGIC__*/
+</script>
+<script>
+(function () {
+  'use strict';
+  var L = IceLogic, RINK = L.RINK;
+  var params = new URLSearchParams(location.search);
+  var DEBUG = params.has('debug');
+  var $ = function (id) { return document.getElementById(id); };
+  var app = $('app'), dc = $('draw'), dctx = dc.getContext('2d'), glc = $('gl');
+  var AW = 360, AH = 640, DPR = Math.min(2, window.devicePixelRatio || 1);
+  var phase = 'title';            // title / draw / perf / result
+  var path = [], drawing = false, prog = null, an = null;
+  var view = { s: 8, cx: 180, cy: 320 };
+
+  // ---------- レイアウト（9:16） ----------
+  function layout() {
+    var W = window.innerWidth, H = window.innerHeight;
+    if (W / H > 9 / 16) { AH = H; AW = Math.round(H * 9 / 16); } else { AW = W; AH = Math.round(W * 16 / 9); }
+    app.style.width = AW + 'px'; app.style.height = AH + 'px';
+    dc.width = AW * DPR; dc.height = AH * DPR;
+    view.s = Math.min(AW * 0.86 / RINK.w, AH * 0.72 / RINK.h); view.cx = AW / 2; view.cy = AH * 0.495;
+    if (renderer) { renderer.setSize(AW, AH, false); camera.aspect = AW / AH; camera.updateProjectionMatrix(); }
+    redraw2D();
+  }
+  function toPx(p) { return { x: view.cx + p.x * view.s, y: view.cy + p.y * view.s }; }
+  function toM(px, py) { return { x: (px - view.cx) / view.s, y: (py - view.cy) / view.s }; }
+
+  // ---------- 2D リンク ----------
+  function rrPath(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  // tp: メートル→ピクセル、s: px/m
+  function drawRinkMarks(ctx, tp, s, opts) {
+    var tl = tp({ x: -RINK.w / 2, y: -RINK.h / 2 });
+    ctx.save();
+    rrPath(ctx, tl.x, tl.y, RINK.w * s, RINK.h * s, RINK.r * s);
+    var g = ctx.createLinearGradient(tl.x, tl.y, tl.x + RINK.w * s, tl.y + RINK.h * s);
+    g.addColorStop(0, '#f4fbff'); g.addColorStop(0.5, '#e2f1fa'); g.addColorStop(1, '#d4e9f6');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.clip();
+    // 氷の擦り傷（決定的な疑似乱数）
+    var seed = 12345; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    ctx.strokeStyle = 'rgba(150,185,210,0.16)'; ctx.lineWidth = Math.max(0.6, s * 0.04);
+    for (var i = 0; i < 70; i++) { var a = tp({ x: (rnd() - 0.5) * 30, y: (rnd() - 0.5) * 60 }), ang = rnd() * 6.28, len = (2 + rnd() * 6) * s; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(a.x + Math.cos(ang + 0.4) * len * 0.5, a.y + Math.sin(ang + 0.4) * len * 0.5, a.x + Math.cos(ang) * len, a.y + Math.sin(ang) * len); ctx.stroke(); }
+    var al = opts && opts.faint ? 0.35 : 0.55;
+    function hline(y, col, w) { var a = tp({ x: -15, y: y }), b = tp({ x: 15, y: y }); ctx.strokeStyle = col; ctx.lineWidth = w * s; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    function circ(x, y, r, col, w) { var c = tp({ x: x, y: y }); ctx.strokeStyle = col; ctx.lineWidth = w * s; ctx.beginPath(); ctx.arc(c.x, c.y, r * s, 0, 6.2832); ctx.stroke(); }
+    hline(0, 'rgba(220,60,80,' + al + ')', 0.3);
+    hline(-7.5, 'rgba(60,110,220,' + al + ')', 0.3); hline(7.5, 'rgba(60,110,220,' + al + ')', 0.3);
+    hline(-26, 'rgba(220,60,80,' + al * 0.7 + ')', 0.08); hline(26, 'rgba(220,60,80,' + al * 0.7 + ')', 0.08);
+    circ(0, 0, 4.5, 'rgba(60,110,220,' + al + ')', 0.08);
+    [[-7, -20], [7, -20], [-7, 20], [7, 20]].forEach(function (c) { circ(c[0], c[1], 4.5, 'rgba(220,60,80,' + al * 0.7 + ')', 0.07); });
+    ctx.restore();
+    // フェンス
+    ctx.save(); rrPath(ctx, tl.x, tl.y, RINK.w * s, RINK.h * s, RINK.r * s);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, s * 0.35); ctx.shadowColor = 'rgba(120,200,255,.8)'; ctx.shadowBlur = opts && opts.noGlow ? 0 : 12; ctx.stroke(); ctx.restore();
+  }
+  function strokeTrace(ctx, pts, tp, s, upto) {
+    var n = upto == null ? pts.length : Math.min(pts.length, upto);
+    if (n < 2) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    function pth() { ctx.beginPath(); var a = tp(pts[0]); ctx.moveTo(a.x, a.y); for (var i = 1; i < n; i++) { var b = tp(pts[i]); ctx.lineTo(b.x, b.y); } }
+    pth(); ctx.strokeStyle = 'rgba(40,190,255,0.35)'; ctx.lineWidth = Math.max(6, s * 0.9); ctx.shadowColor = 'rgba(40,200,255,1)'; ctx.shadowBlur = 16; ctx.stroke();
+    pth(); ctx.strokeStyle = 'rgba(140,235,255,0.95)'; ctx.lineWidth = Math.max(2.5, s * 0.3); ctx.shadowBlur = 8; ctx.stroke();
+    pth(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, s * 0.1); ctx.shadowBlur = 0; ctx.stroke();
+    var a0 = tp(pts[0]), e = tp(pts[n - 1]);
+    ctx.fillStyle = '#7cf5b0'; ctx.beginPath(); ctx.arc(a0.x, a0.y, Math.max(4, s * 0.55), 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#9fe6ff'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(4, s * 0.5), 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  var titleTrace = L.sampleTrace(), titleT0 = performance.now();
+  function redraw2D() {
+    var ctx = dctx; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, AW, AH);
+    if (phase !== 'title' && phase !== 'draw') return;
+    drawRinkMarks(ctx, toPx, view.s, { faint: phase === 'title' });
+    if (phase === 'title') {
+      var u = ((performance.now() - titleT0) / 7000) % 1.25;
+      strokeTrace(ctx, titleTrace, toPx, view.s, Math.floor(Math.min(1, u) * titleTrace.length));
+    } else strokeTrace(ctx, path, toPx, view.s);
+  }
+
+  // ---------- 描く ----------
+  function pathLen() { return L.polyLength(path); }
+  function updateLen() {
+    var len = pathLen(), ok = len >= L.P.MIN_LEN;
+    $('lenFill').style.width = Math.min(100, len / L.P.MIN_LEN * 100) + '%';
+    $('lenFill').classList.toggle('ok', ok);
+    $('lenTxt').textContent = Math.round(len) + 'm / ' + L.P.MIN_LEN + 'm' + (len >= L.P.MAX_LEN - 0.5 ? '（上限 ' + L.P.MAX_LEN + 'm）' : '　上限 ' + L.P.MAX_LEN + 'm');
+    $('startBtn').classList.toggle('dim', !ok);
+  }
+  var msgTimer = 0;
+  function showMsg(t, ms) { var m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(msgTimer); msgTimer = setTimeout(function () { m.classList.remove('show'); }, ms || 1600); }
+  function evPos(e) { var r = dc.getBoundingClientRect(); return toM((e.clientX - r.left) * AW / r.width, (e.clientY - r.top) * AH / r.height); }
+  dc.addEventListener('pointerdown', function (e) {
+    if (phase !== 'draw') return;
+    ensureAudio();
+    e.preventDefault();
+    try { dc.setPointerCapture(e.pointerId); } catch (_) {}
+    drawing = true; path = [L.clampToRink(evPos(e))]; $('msg').classList.remove('show');
+    Snd.drawOn(true); updateLen(); redraw2D();
+  });
+  dc.addEventListener('pointermove', function (e) {
+    if (!drawing || phase !== 'draw') return;
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+    var moved = 0;
+    for (var i = 0; i < evs.length; i++) {
+      var p = L.clampToRink(evPos(evs[i])), last = path[path.length - 1], d = Math.hypot(p.x - last.x, p.y - last.y);
+      if (d < 0.12) continue;
+      if (pathLen() + d > L.P.MAX_LEN) break;
+      path.push(p); moved += d;
+    }
+    if (moved) { Snd.drawSpeed(moved); updateLen(); redraw2D(); }
+  });
+  function endDraw() {
+    if (!drawing) return; drawing = false; Snd.drawOn(false);
+    if (pathLen() < L.P.MIN_LEN) showMsg('もう少し長く描いて', 1800);
+    redraw2D();
+  }
+  dc.addEventListener('pointerup', endDraw); dc.addEventListener('pointercancel', endDraw);
+
+  // ---------- フェーズ切替 ----------
+  function setPhase(p) {
+    phase = p;
+    $('title').classList.toggle('hide', p !== 'title');
+    $('drawUI').classList.toggle('hide', p !== 'draw');
+    $('perfUI').classList.toggle('hide', p !== 'perf');
+    $('result').classList.toggle('hide', p !== 'result');
+    dc.style.visibility = (p === 'title' || p === 'draw') ? 'visible' : 'hidden';
+    glc.style.visibility = (p === 'perf' || p === 'result') ? 'visible' : 'hidden';
+    redraw2D();
+  }
+  $('goDraw').onclick = function () { ensureAudio(); Snd.click(); path = []; updateLen(); setPhase('draw'); };
+  $('goDemo').onclick = function () { ensureAudio(); Snd.click(); startPerf(L.sampleTrace()); };
+  $('redrawBtn').onclick = function () { Snd.click(); path = []; updateLen(); redraw2D(); };
+  $('startBtn').onclick = function () {
+    ensureAudio();
+    if (pathLen() < L.P.MIN_LEN) { showMsg('もう少し長く描いて', 1800); Snd.nope(); return; }
+    Snd.click(); startPerf(path.slice());
+  };
+  $('skipBtn').onclick = function () { Snd.click(); showResult(); };
+  $('againBtn').onclick = function () { Snd.click(); Snd.stopMusic(); path = []; updateLen(); setPhase('draw'); };
+  $('replayBtn').onclick = function () { Snd.click(); startPerf(lastRaw); };
+
+  // ---------- Three.js ----------
+  var renderer, scene, camera, skater, trace = null, shadow, particles;
+  var lastRaw = null;
+  function rrShape(hw, hh, r) {
+    var s = new THREE.Shape();
+    s.moveTo(-hw + r, -hh); s.lineTo(hw - r, -hh); s.absarc(hw - r, -hh + r, r, -Math.PI / 2, 0, false);
+    s.lineTo(hw, hh - r); s.absarc(hw - r, hh - r, r, 0, Math.PI / 2, false);
+    s.lineTo(-hw + r, hh); s.absarc(-hw + r, hh - r, r, Math.PI / 2, Math.PI, false);
+    s.lineTo(-hw, -hh + r); s.absarc(-hw + r, -hh + r, r, Math.PI, 1.5 * Math.PI, false);
+    return s;
+  }
+  function initThree() {
+    renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, preserveDrawingBuffer: DEBUG });
+    renderer.setPixelRatio(DPR); renderer.setSize(AW, AH, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1330);
+    scene.fog = new THREE.Fog(0x0a1330, 70, 150);
+    camera = new THREE.PerspectiveCamera(50, AW / AH, 0.1, 400);
+    scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x2a3550, 1.6));
+    var dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-12, 40, 18); scene.add(dl);
+    var dl2 = new THREE.DirectionalLight(0x9fd8ff, 0.6); dl2.position.set(15, 20, -30); scene.add(dl2);
+
+    // 氷面（キャンバスにマーキングを描いたテクスチャ）
+    var tc = document.createElement('canvas'); tc.width = 512; tc.height = 1024;
+    var tctx = tc.getContext('2d'), ts = 512 / RINK.w;
+    tctx.fillStyle = '#d8eaf6'; tctx.fillRect(0, 0, 512, 1024);
+    drawRinkMarks(tctx, function (p) { return { x: (p.x + RINK.w / 2) * ts, y: (p.y + RINK.h / 2) * ts }; }, ts, { noGlow: true });
+    var tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    var ig = new THREE.ShapeGeometry(rrShape(RINK.w / 2, RINK.h / 2, RINK.r), 24);
+    var uv = ig.attributes.uv, pos = ig.attributes.position;
+    for (var i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + RINK.w / 2) / RINK.w, (pos.getY(i) + RINK.h / 2) / RINK.h);
+    ig.rotateX(-Math.PI / 2);
+    var ice = new THREE.Mesh(ig, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.18, metalness: 0.05 }));
+    scene.add(ice);
+    // 床（暗い場内）
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x0d1734 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.05; scene.add(floor);
+    // フェンス（白＋上端の色帯）
+    function ring(inR, outR, h, y, col) {
+      var sh = rrShape(RINK.w / 2 + outR, RINK.h / 2 + outR, RINK.r + outR);
+      sh.holes.push(rrShape(RINK.w / 2 + inR, RINK.h / 2 + inR, RINK.r + inR));
+      var g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 16 }); g.rotateX(-Math.PI / 2);
+      var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })); m.position.y = y; scene.add(m);
+    }
+    ring(0, 0.25, 0.95, 0, 0xf5f8fc); ring(-0.02, 0.3, 0.14, 0.95, 0x1d6fd6);
+    // 観客（インスタンス）
+    var seed = 7; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    var spots = [];
+    for (var row = 0; row < 11; row++) {
+      var off = 3 + row * 1.1, hw = RINK.w / 2 + off, hh = RINK.h / 2 + off, r = RINK.r + off;
+      var per = 2 * (2 * (hw - r) + 2 * (hh - r)) + 2 * Math.PI * r, cnt = Math.floor(per / 0.75);
+      for (var k = 0; k < cnt; k++) {
+        if (rnd() < 0.12) continue;
+        var p2 = perimPoint(hw, hh, r, k / cnt);
+        spots.push({ x: p2.x, z: p2.y, y: 1.2 + row * 0.62 });
+      }
+    }
+    var people = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.75, 0.4), new THREE.MeshLambertMaterial(), spots.length);
+    var mtx = new THREE.Matrix4(), col = new THREE.Color(), pal = [0x2b3a67, 0x6b2737, 0x2f5d50, 0x8a7b5c, 0x40406a, 0x7a3e62, 0x22344d, 0xb08d57, 0x3c6e8f];
+    spots.forEach(function (sp, i) { mtx.makeTranslation(sp.x, sp.y, sp.z); people.setMatrixAt(i, mtx); col.setHex(pal[Math.floor(rnd() * pal.length)]).multiplyScalar(0.6 + rnd() * 0.5); people.setColorAt(i, col); });
+    scene.add(people);
+    // スタンドの段
+    for (var tier = 0; tier < 3; tier++) ring(2.4 + tier * 4, 2.4 + (tier + 1) * 4, 1.0 + tier * 2.5, -0.05, 0x111c3c + tier * 0x020406);
+    skater = makeSkater(); scene.add(skater.root);
+    // 影
+    var shc = document.createElement('canvas'); shc.width = shc.height = 64; var sx = shc.getContext('2d');
+    var rg = sx.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(10,30,60,0.55)'); rg.addColorStop(1, 'rgba(10,30,60,0)'); sx.fillStyle = rg; sx.fillRect(0, 0, 64, 64);
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shc), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.03; scene.add(shadow);
+    // 氷しぶき
+    var PN = 160, pg = new THREE.BufferGeometry(), parr = new Float32Array(PN * 3);
+    pg.setAttribute('position', new THREE.BufferAttribute(parr, 3));
+    particles = { pts: new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false })), arr: parr, v: new Float32Array(PN * 3), life: new Float32Array(PN), n: PN, next: 0 };
+    for (i = 0; i < PN; i++) parr[i * 3 + 1] = -10;
+    scene.add(particles.pts);
+  }
+  function perimPoint(hw, hh, r, u) {
+    var sx = 2 * (hw - r), sy = 2 * (hh - r), q = Math.PI * r / 2, per = 2 * sx + 2 * sy + 4 * q, d = u * per;
+    var segs = [['L', -hw + r, -hh, 1, 0, sx], ['A', hw - r, -hh + r, -Math.PI / 2], ['L', hw, -hh + r, 0, 1, sy], ['A', hw - r, hh - r, 0], ['L', hw - r, hh, -1, 0, sx], ['A', -hw + r, hh - r, Math.PI / 2], ['L', -hw, hh - r, 0, -1, sy], ['A', -hw + r, -hh + r, Math.PI]];
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i], len = s[0] === 'L' ? s[5] : q;
+      if (d <= len || i === segs.length - 1) {
+        if (s[0] === 'L') return { x: s[1] + s[3] * d, y: s[2] + s[4] * d };
+        var a = s[3] + d / r; return { x: s[1] + r * Math.cos(a), y: s[2] + r * Math.sin(a) };
+      }
+      d -= len;
+    }
+  }
+  function emit(x, z, count, spread, up) {
+    var P = particles;
+    for (var i = 0; i < count; i++) {
+      var j = P.next; P.next = (P.next + 1) % P.n;
+      P.arr[j * 3] = x; P.arr[j * 3 + 1] = 0.05; P.arr[j * 3 + 2] = z;
+      var a = Math.random() * 6.283, sp = spread * (0.4 + Math.random() * 0.8);
+      P.v[j * 3] = Math.cos(a) * sp; P.v[j * 3 + 1] = up * (0.5 + Math.random()); P.v[j * 3 + 2] = Math.sin(a) * sp; P.life[j] = 0.5 + Math.random() * 0.4;
+    }
+  }
+  function stepParticles(dt) {
+    var P = particles;
+    for (var i = 0; i < P.n; i++) {
+      if (P.life[i] <= 0) continue;
+      P.life[i] -= dt;
+      if (P.life[i] <= 0) { P.arr[i * 3 + 1] = -10; continue; }
+      P.v[i * 3 + 1] -= 6 * dt;
+      P.arr[i * 3] += P.v[i * 3] * dt; P.arr[i * 3 + 1] = Math.max(0.02, P.arr[i * 3 + 1] + P.v[i * 3 + 1] * dt); P.arr[i * 3 + 2] += P.v[i * 3 + 2] * dt;
+    }
+    P.pts.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // ---------- スケーター（プリミティブ） ----------
+  function makeSkater() {
+    var M = function (c, r) { return new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.55 : r }); };
+    var costume = M(0xd8335f, 0.35), costume2 = M(0x2a1b4f, 0.5), skin = M(0xf1c7a3, 0.7), hair = M(0x2b1a12, 0.8), boot = M(0xfafafa, 0.4), blade = M(0xc8d4e0, 0.2);
+    var cap = function (r, l, m) { return new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 10), m); };
+    var root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+    var SC = 1.3; body.scale.setScalar(SC);
+    function leg(side) {
+      var hip = new THREE.Group(); hip.position.set(side * 0.09, 0.92, 0); body.add(hip);
+      var th = cap(0.068, 0.32, costume2); th.position.y = -0.22; hip.add(th);
+      var knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
+      var sh = cap(0.056, 0.3, costume2); sh.position.y = -0.19; knee.add(sh);
+      var bt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.24), boot); bt.position.set(0, -0.42, 0.03); knee.add(bt);
+      var bl = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.035, 0.32), blade); bl.position.set(0, -0.51, 0.03); knee.add(bl);
+      return { hip: hip, knee: knee };
+    }
+    var lL = leg(1), lR = leg(-1);
+    var torso = new THREE.Group(); torso.position.y = 0.92; body.add(torso);
+    var skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.29, 0.24, 18, 1, true), costume); skirt.material.side = THREE.DoubleSide; skirt.position.y = -0.04; torso.add(skirt);
+    var tr = cap(0.145, 0.3, costume); tr.position.y = 0.28; tr.scale.set(1.12, 1, 0.78); torso.add(tr);
+    var neck = cap(0.04, 0.06, skin); neck.position.y = 0.56; torso.add(neck);
+    var head = new THREE.Group(); head.position.y = 0.68; torso.add(head);
+    var hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), skin); head.add(hd);
+    var hc = new THREE.Mesh(new THREE.SphereGeometry(0.117, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hc.rotation.x = -0.35; hc.position.z = -0.01; head.add(hc);
+    var bun = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), hair); bun.position.set(0, 0.06, -0.12); head.add(bun);
+    function arm(side) {
+      var sh = new THREE.Group(); sh.position.set(side * 0.2, 0.47, 0); torso.add(sh);
+      var up = cap(0.045, 0.22, costume); up.position.y = -0.15; sh.add(up);
+      var el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+      var fa = cap(0.038, 0.2, skin); fa.position.y = -0.14; el.add(fa);
+      var hd2 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), skin); hd2.position.y = -0.29; el.add(hd2);
+      return { sh: sh, el: el };
+    }
+    var aL = arm(1), aR = arm(-1);
+    var parts = { root: root, body: body, torso: torso, head: head, lL: lL, lR: lR, aL: aL, aR: aR, pose: null };
+    return parts;
+  }
+  // ポーズ：数値パラメータは logic.js の poseAt（v3：テスト対象と同一の関数）。drop = 腰を下げる量（低い方の足が氷に乗るよう logic 側で算出）
+  var POSE_KEYS = L.POSE_KEYS;
+  function applyPose(sk, p) {
+    sk.lL.hip.rotation.set(p.hipL, 0, p.spreadL); sk.lR.hip.rotation.set(p.hipR, 0, -p.spreadR);
+    sk.lL.knee.rotation.x = p.kneeL; sk.lR.knee.rotation.x = p.kneeR;
+    sk.aL.sh.rotation.set(p.armLx, p.armLy || 0, p.armLz); sk.aR.sh.rotation.set(p.armRx, -(p.armRy || 0), -p.armRz); // v8：armY（肩のひねり）
+    sk.aL.el.rotation.x = -p.elL; sk.aR.el.rotation.x = -p.elR;
+    sk.torso.rotation.set(p.lean, p.twist, p.roll);
+    sk.body.position.x = p.shift; // ストローク中の重心移動（v2）
+    sk.head.rotation.x = -p.headUp;
+    var drop = p.drop;
+    sk.torso.position.y = 0.92 - drop; sk.lL.hip.position.y = 0.92 - drop; sk.lR.hip.position.y = 0.92 - drop;
+  }
+
+  // ---------- 3D の光るライン ----------
+  function ribbon(pts, width, y) {
+    var n = pts.length, posA = new Float32Array(n * 2 * 3), idx = [];
+    for (var i = 0; i < n; i++) {
+      var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l * width / 2, ny = dx / l * width / 2;
+      posA.set([pts[i].x + nx, y, pts[i].y + ny, pts[i].x - nx, y, pts[i].y - ny], i * 6);
+      if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(posA, 3)); g.setIndex(idx); return g;
+  }
+  function buildTrace(pts) {
+    if (trace) { trace.forEach(function (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); }
+    var mk = function (w, y, col, op) { var m = new THREE.Mesh(ribbon(pts, w, y), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 2; scene.add(m); return m; };
+    trace = [mk(1.0, 0.02, 0x1f8fe0, 0.22), mk(0.2, 0.025, 0x6fdcff, 0.75), mk(0.3, 0.03, 0xffc861, 0.5)];
+    trace[2].geometry.setDrawRange(0, 0);
+  }
+
+  // ---------- 演技 ----------
+  var clock = { t: 0, scale: 1, paused: false }, lastT = 0, camMode = '', camPos = null, camLook = null, camFwd = null, curPose = null, lastPoseMeta = null;
+  function startPerf(raw) {
+    if (!renderer) initThree();
+    lastRaw = raw.slice();
+    an = L.analyze(raw);
+    if (!an.ok) { setPhase('draw'); showMsg('もう少し長く描いて'); return; }
+    prog = L.buildProgram(an);
+    buildTrace(an.pts);
+    clock.t = 0; lastT = -1; camMode = ''; curPose = null;
+    setPhase('perf');
+    $('telop').classList.remove('show'); $('bonus').classList.remove('show');
+    Snd.startMusic();
+    renderPerf(0, true);
+  }
+  function v3(x, y, z) { return new THREE.Vector3(x, y, z); }
+  var WIDE_POS = v3(0, 50, 60), WIDE_LOOK = v3(0, 0, 4);
+  function renderPerf(dt, snap) {
+    var t = clock.t, st = L.sampleAt(prog, t), sk = skater;
+    var pc = L.findPiece(prog, t);
+    // 位置・向き・バンク
+    var X = st.x, Z = st.y, h = st.heading, fx = Math.cos(h), fz = Math.sin(h);
+    sk.root.position.set(X, 0, Z);
+    var yaw = Math.atan2(fx, fz) + st.spin;
+    var qYaw = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), yaw);
+    var bank = st.bank || 0, tilt = new THREE.Quaternion();
+    if (Math.abs(bank) > 1e-3) { var ld = v3(-fz, 0, fx).multiplyScalar(Math.sign(bank)), ax = v3(0, 1, 0).cross(ld).normalize(); tilt.setFromAxisAngle(ax, Math.abs(bank) * 0.85); }
+    sk.root.quaternion.copy(tilt).multiply(qYaw);
+    // 高さ・転倒
+    sk.body.position.y = st.h || 0;
+    if (st.kind === 'fall') { sk.body.rotation.x = -0.5 * st.fall; sk.body.position.y = -0.93 * st.fall; sk.body.position.z = 0.15 * st.fall; } // 尻もち：腰を氷面まで落とし上体を後ろへ
+    else { sk.body.rotation.x = 0; sk.body.position.z = 0; }
+    // ポーズ（補間）
+    var tp = L.poseAt(prog, t, st); lastPoseMeta = tp;
+    if (!curPose || snap) { curPose = {}; POSE_KEYS.forEach(function (k) { curPose[k] = tp[k]; }); } else { var a = 1 - Math.exp(-dt * 18); POSE_KEYS.forEach(function (k) { curPose[k] += (tp[k] - curPose[k]) * a; }); }
+    applyPose(sk, curPose);
+    shadow.position.set(X, 0.03, Z); var shs = 1 / (1 + (st.h || 0) * 1.2); shadow.scale.set(shs, shs, shs);
+    // 軌跡の通過済み部分
+    var segDone = Math.max(0, Math.min(an.n - 1, Math.floor(st.idx)));
+    trace[2].geometry.setDrawRange(0, segDone * 6);
+    // カメラ
+    var mode = L.cameraAt(prog, t), P0 = v3(X, 0, Z), desP, desL, fov = 50, cut = snap || mode !== camMode;
+    if (!camFwd || cut) camFwd = v3(fx, 0, fz); else camFwd.lerp(v3(fx, 0, fz), 1 - Math.exp(-dt * 2.2)).normalize();
+    var F = camFwd, N = v3(-F.z, 0, F.x);
+    if (mode === 'wide') {
+      if (st.kind === 'end') { var ue = Math.min(1, st.u / 0.85), e2 = ue * ue * (3 - 2 * ue) * 0.62, med = P0.clone().add(v3(-P0.x * 0.35, 5.5, 10)); desP = WIDE_POS.clone().lerp(med, e2); desL = P0.clone().add(v3(0, 1.0, 0)); } // 最終ポーズ：リンク全景から決めポーズへゆっくり寄る（常にスケーターを中央に）
+      else { desP = WIDE_POS.clone(); desL = WIDE_LOOK.clone(); }
+      cut = cut || true; // ワイドは固定・プッシュインのみ（スムージング不要）
+    } else if (mode === 'track') {
+      desP = P0.clone().addScaledVector(F, -9.5).addScaledVector(N, 2.0).add(v3(0, 4.0, 0)); desL = P0.clone().addScaledVector(F, 2.5).add(v3(0, 1.1, 0));
+    } else if (mode === 'low') {
+      var air = L.jumpShotAt(prog, t);
+      if (air) {
+        var A = an.pts[air.i0], B = an.pts[air.i1], Mx = (A.x + B.x) / 2, Mz = (A.y + B.y) / 2, jl = Math.hypot(B.x - A.x, B.y - A.y) || 1, jx = (B.x - A.x) / jl, jz = (B.y - A.y) / jl;
+        var nxs = -jz, nzs = jx, sgn = (Mx + nxs * 6) * (Mx + nxs * 6) / 225 + (Mz + nzs * 6) * (Mz + nzs * 6) / 900 < (Mx - nxs * 6) * (Mx - nxs * 6) / 225 + (Mz - nzs * 6) * (Mz - nzs * 6) / 900 ? 1 : -1;
+        // v5：コンビは区間が長く 1 構図に収まらないので、カメラの側（sgn）と向きはコンビ全体で固定したまま、スケーターに並走して追う
+        if (air.combo) { Mx = X; Mz = Z; }
+        desP = v3(Mx + nxs * sgn * 6.2 - jx * 2.2, 0.35, Mz + nzs * sgn * 6.2 - jz * 2.2);
+        var wS = st.kind === 'air' ? 0.5 : 0.85; desL = v3(Mx + (X - Mx) * wS, (st.kind === 'fall' ? 0.6 : 0.95) + (st.h || 0) * 0.5, Mz + (Z - Mz) * wS); fov = 58;
+      } else { desP = P0.clone().addScaledVector(F, -6).add(v3(0, 0.4, 0)); desL = P0.clone().add(v3(0, 1, 0)); }
+    } else if (mode === 'spin') {
+      var sp = pc.kind === 'spin' ? pc : null, cxs = sp ? sp.cx : X, czs = sp ? sp.cy : Z, ang = (sp ? t - sp.t0 : 0) * 0.75 + Math.atan2(fz, fx) + 2.2;
+      desP = v3(cxs + Math.cos(ang) * 5.2, 1.9, czs + Math.sin(ang) * 5.2); desL = v3(cxs, 1.05, czs); fov = 48;
+    } else { // side（ステップ：横からの引き）
+      var sgn2 = (X + N.x * 9) * (X + N.x * 9) / 225 + (Z + N.z * 9) * (Z + N.z * 9) / 900 < (X - N.x * 9) * (X - N.x * 9) / 225 + (Z - N.z * 9) * (Z - N.z * 9) / 900 ? 1 : -1;
+      desP = P0.clone().addScaledVector(N, 9.5 * sgn2).addScaledVector(F, 1.5).add(v3(0, 2.6, 0)); desL = P0.clone().add(v3(0, 1.0, 0)); fov = 46;
+    }
+    if (cut || !camPos) { camPos = desP.clone(); camLook = desL.clone(); }
+    else { var k1 = 1 - Math.exp(-dt * (mode === 'low' ? 10 : 3.2)), k2 = 1 - Math.exp(-dt * 6); camPos.lerp(desP, k1); camLook.lerp(desL, k2); }
+    if (mode === 'spin' || mode === 'low') { camPos.copy(desP); if (mode === 'spin') camLook.copy(desL); }
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    camMode = mode;
+    $('camTag').textContent = { wide: 'WIDE', track: 'TRACKING', low: 'LOW ANGLE', spin: 'SPIN CAM', side: 'SIDE' }[mode] || '';
+    // テロップ・スコア
+    var tl = L.telopAt(prog, t);
+    var telop = $('telop');
+    if (tl && tl.text) {
+      var e = an.elements[tl.el];
+      setComboText($('telopNm'), tl.text); $('telopNm').classList.toggle('combo', !!(e && e.combo)); $('telopSb').textContent = tl.sub || ''; $('telopGoe').textContent = tl.goe || '';
+      $('telopSb').className = 'sb' + (tl.sub === '転倒' ? ' bad' : e && e.status === 'downgrade' && tl.sub ? ' warn' : '');
+      $('telopLab').textContent = 'ELEMENT ' + (elNumber(tl.el)) + (e && e.combo ? ' · COMBINATION' : '');
+      telop.classList.add('show');
+    } else telop.classList.remove('show');
+    var bz = $('bonus');
+    if (tl && tl.bonus) { bz.textContent = tl.bonus.text + ' ' + tl.bonus.sub + (tl.bonus.goe ? '  ' + tl.bonus.goe : ''); bz.classList.add('show'); } else bz.classList.remove('show');
+    $('scoreV').textContent = L.scoreAt(prog, t).toFixed(2);
+    // 効果音・しぶき（時刻の通過で発火）
+    if (!snap && lastT >= 0) events(lastT, t, st);
+    lastT = t;
+    if (dt > 0) stepParticles(dt);
+    if (st.kind === 'spin' && st.u > 0.15 && st.u < 0.88 && Math.random() < 0.6) emit(X, Z, 2, 1.4, 0.6);
+    if (st.kind === 'move' && st.sub === 'step' && Math.random() < 0.25) emit(X, Z, 1, 0.8, 0.5);
+    Snd.scrape(st.kind === 'move' ? Math.min(1, st.speed / 8) * (st.sub === 'step' ? 1.3 : 1) : st.kind === 'spin' ? 0.5 : 0);
+    renderer.render(scene, camera);
+  }
+  function elNumber(ei) { return ei + 1; }
+  // v5：「トリプルルッツ＋ダブルトウループ」を「＋」の直後だけで折り返せるように（文字列はそのまま、＋の後に改行候補 wbr を入れる）
+  function setComboText(el, text) {
+    if (el.__txt === text) return; el.__txt = text;
+    el.textContent = '';
+    String(text).split('＋').forEach(function (part, i) { if (i) { el.appendChild(document.createTextNode('＋')); el.appendChild(document.createElement('wbr')); } el.appendChild(document.createTextNode(part)); });
+  }
+  function events(t0, t1, st) {
+    prog.pieces.forEach(function (p) {
+      if (p.kind === 'air') {
+        if (L.JUMP_KIND[p.jump].toe && t0 < p.t0 - 0.06 && t1 >= p.t0 - 0.06) { Snd.pick(); emit(st.x, st.y, 10, 0.9, 0.9); } // トウつき
+        if (t0 < p.t0 && t1 >= p.t0) Snd.takeoff();
+        if (t0 < p.t1 && t1 >= p.t1) { if (p.fall) Snd.fall(); else Snd.land(); var B = an.pts[p.i1]; emit(B.x, B.y, p.fall ? 40 : 26, 2.2, 1.2); }
+      }
+      if (p.kind === 'spin' && t0 < p.t0 && t1 >= p.t0) Snd.spin(p.t1 - p.t0);
+      if (p.kind === 'move' && p.sub === 'step' && t0 < p.t0 && t1 >= p.t0) Snd.steps(p.t1 - p.t0);
+      if (p.kind === 'end' && t0 < p.t0 && t1 >= p.t0) { Snd.fadeMusic(L.WALTZ_BGM.fade); Snd.stopScrape(); Snd.applause(); emit(st.x, st.y, 30, 1.6, 0.7); }
+    });
+    prog.telops.forEach(function (w) { if (w.low && t0 < w.t0 && t1 >= w.t0) Snd.chime(); });
+  }
+  function showResult() {
+    if (!prog) return;
+    clock.t = prog.duration; renderPerf(0, true);
+    var els = an.elements, tb = $('tbody'); tb.innerHTML = '';
+    var LAB = { ok: '成功', downgrade: '格下げ', fall: '転倒', over: '上限超過' };
+    els.forEach(function (e, i) {
+      var tr = document.createElement('tr');
+      var note = e.note ? '<span class="note">' + e.note + '</span>' : '';
+      var nm = e.type === 'jump' && e.status !== 'ok' && e.status !== 'over' ? e.attempt : e.name;
+      if (e.combo) nm = '<span class="cmb">' + nm.split('＋').join('＋<wbr>') + '</span>'; // v5：コンビネーションは 1 行（1 要素）にまとめて「＋」連結
+      // v6：基礎点（後半ボーナス適用後）／GOE／得点。上限超過は GOE なし（—）
+      var bonus = e.bonus ? '<span class="bonus">後半×1.1</span>' : '';
+      var bv = e.baseValue.toFixed(2) + (e.bonus ? '<small>×1.1</small>' : '');
+      var goe = e.status === 'over' ? '—' : (e.goe > 0 ? '+' : e.goe < 0 ? '−' : '') + Math.abs(e.goe).toFixed(2);
+      var gc = e.status === 'over' ? '' : e.goe > 0 ? ' pos' : e.goe < 0 ? ' neg' : '';
+      tr.innerHTML = '<td class="n">' + (i + 1) + '</td><td>' + nm + note + bonus + '</td><td><span class="badge ' + e.status + '">' + LAB[e.status] + '</span></td><td class="pt bv">' + bv + '</td><td class="pt goe' + gc + '">' + goe + '</td><td class="pt sum">' + (e.points < 0 ? '−' : '') + Math.abs(e.points).toFixed(2) + '</td>';
+      tr.dataset.base = e.baseValue; tr.dataset.goe = e.goe; tr.dataset.points = e.points;
+      tb.appendChild(tr);
+    });
+    $('noEl').classList.toggle('hide', els.length > 0);
+    $('total').innerHTML = an.total.toFixed(2) + '<small>点</small>';
+    setPhase('result');
+    Snd.stopMusic(); Snd.stopScrape(); Snd.fanfare();
+  }
+
+
+  // ---------- v11 BGM エンジン：オリジナルワルツ「氷上のワルツ」（ニ長調 3/4 ♩=150、16 小節ループ） ----------
+  // 発音イベントは logic.js の waltzBarEvents（純粋関数・テスト対象）。ここはイベントをノードに変えて鳴らすだけ。
+  // AudioContext でも OfflineAudioContext でも動く。v10 の SwanBGM（白鳥の湖）は v11 で削除。
+  function WaltzBGM(ctx, dest) {
+    var S = L.WALTZ_BGM, bpm = S.bpm, beat = 60 / bpm, bar = beat * S.beatsPerBar, NB = S.bars;
+    var out = ctx.createGain(); out.gain.value = 0.0001; out.connect(dest);
+    // 残響代わりの短いディレイ（ホール）：メロディを少しだけ送る
+    var delay = ctx.createDelay(1); delay.delayTime.value = S.hall.delay;
+    var fb = ctx.createGain(); fb.gain.value = S.hall.fb;
+    var wet = ctx.createGain(); wet.gain.value = S.hall.wet;
+    delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(out);
+    var melBus = ctx.createBiquadFilter(); melBus.type = 'lowpass'; melBus.frequency.value = S.mel.lowpass; melBus.Q.value = 0.7; melBus.connect(out);
+    var melSend = ctx.createGain(); melSend.gain.value = 0.6; melBus.connect(melSend); melSend.connect(delay);
+    var an = ctx.createAnalyser(); an.fftSize = 2048; out.connect(an); var abuf = new Float32Array(an.fftSize);
+    var buses = { out: out, mel: melBus };
+    var st = { state: 'idle', startAt: 0, nextBar: 0, nextT: 0, fadeAt: 0, fadeEnd: Infinity, events: 0, chords: [], log: [], melody: [], comp: [] };
+    function play(e) {
+      var g = ctx.createGain(), o = ctx.createOscillator();
+      o.type = e.type; o.frequency.value = e.f; o.detune.value = e.detune;
+      if (e.env === 'piano') { // 速い立ち上がり → 楽譜上の長さの間に sus まで緩やかに減衰 → 余韻 r（次の音に重なる）
+        var hEnd = e.t + Math.max(e.a + 0.001, e.len);
+        g.gain.setValueAtTime(0.0001, e.t); g.gain.linearRampToValueAtTime(e.peak, e.t + e.a);
+        g.gain.exponentialRampToValueAtTime(e.peak * e.sus, hEnd); g.gain.exponentialRampToValueAtTime(0.0001, hEnd + e.r);
+      } else {
+        g.gain.setValueAtTime(0.0001, e.t); g.gain.linearRampToValueAtTime(e.peak, e.t + e.a); g.gain.exponentialRampToValueAtTime(0.0001, e.t + e.a + e.d);
+      }
+      if (e.vib) { // 長い音（2 拍以上）にだけ遅れてかかるごく軽いビブラート
+        var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = e.vib.hz;
+        lg.gain.setValueAtTime(0, e.t); lg.gain.setValueAtTime(0, e.t + e.vib.delay); lg.gain.linearRampToValueAtTime(e.vib.cents, e.t + e.vib.delay + 0.3);
+        lfo.connect(lg); lg.connect(o.detune); lfo.start(e.t); lfo.stop(e.t + e.dur);
+      }
+      o.connect(g); g.connect(buses[e.bus]); o.start(e.t); o.stop(e.t + e.dur);
+    }
+    return {
+      start: function (when) { st.state = 'playing'; st.startAt = when; st.nextT = when; st.nextBar = 0; out.gain.setValueAtTime(S.gain, when); },
+      // until までに頭が来る小節を先読みで丸ごとスケジュール（16 小節でループ、小節番号 % 16）
+      schedule: function (until) {
+        if (st.state !== 'playing' && st.state !== 'fading') return 0;
+        var n = 0;
+        while (st.nextT < until && st.nextT < st.fadeEnd - 1e-6) {
+          var evs = L.waltzBarEvents(st.nextBar, st.nextT, bpm);
+          evs.forEach(play); st.events += evs.length;
+          st.chords.push(S.names[st.nextBar % NB]);
+          if (st.melody.length < 40) st.melody.push(evs.filter(function (e) { return e.part === 'mel' && e.layer === 'main'; }).map(function (e) { return e.midi; }).join(','));
+          // 伴奏型の記録：拍ごとに B（低音）／C（和音）
+          if (st.comp.length < 40) st.comp.push([0, 1, 2].map(function (k) { return evs.filter(function (e) { return e.beat === k && (e.part === 'bass' || e.part === 'chord'); }).map(function (e) { return e.part === 'bass' ? 'B' : 'C'; }).join(''); }).join('|'));
+          if (st.log.length < 64) st.log.push({ bar: st.nextBar, t: st.nextT, n: evs.length });
+          st.nextBar++; st.nextT += bar; n++;
+        }
+        return n;
+      },
+      fadeOut: function (sec, at) {
+        if (st.state !== 'playing') return;
+        var t = Math.max(at, st.startAt);
+        out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(S.gain, t); out.gain.linearRampToValueAtTime(0.0001, t + sec);
+        st.state = 'fading'; st.fadeAt = t; st.fadeEnd = t + sec;
+      },
+      kill: function () { if (st.state === 'stopped') return; st.state = 'stopped'; try { out.disconnect(); } catch (_) {} },
+      rms: function () { an.getFloatTimeDomainData(abuf); var q = 0; for (var i = 0; i < abuf.length; i++) q += abuf[i] * abuf[i]; return Math.sqrt(q / abuf.length); },
+      info: function () { return { song: 'waltz', state: st.state, now: ctx.currentTime, startAt: st.startAt, barsScheduled: st.nextBar, nextBarAt: st.nextT, events: st.events, chords: st.chords.slice(0, 32), melody: st.melody.slice(0, 32), comp: st.comp.slice(0, 32), fadeAt: st.fadeAt, fadeEnd: isFinite(st.fadeEnd) ? st.fadeEnd : null, gain: out.gain.value, rms: st.state === 'stopped' ? 0 : this.rms(), bpm: bpm, barSec: bar, log: st.log.slice(0, 16) }; }
+    };
+  }
+
+  // ---------- サウンド（WebAudio 合成のみ） ----------
+  var AC = null, master = null, noiseBuf = null;
+  function ensureAudio() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    AC = new C(); master = AC.createGain(); master.gain.value = 0.7;
+    var comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  var Snd = (function () {
+    var drawOsc = null, drawGain = null, scrapeSrc = null, scrapeGain = null, musicTimer = 0, bgm = null, lastBgm = null, dying = [], BGM_AHEAD = 1.2;
+    // BGM のスケジューラ（50ms ごと）：鳴っている曲は 1.2 秒先まで小節を先読み、フェード中の曲は音声時計でフェード完了後に切断
+    function musicTick() {
+      if (bgm) bgm.schedule(AC.currentTime + BGM_AHEAD);
+      dying = dying.filter(function (b) { var i = b.info(); if (AC.currentTime >= i.fadeEnd + 0.05) { b.kill(); return false; } b.schedule(AC.currentTime + BGM_AHEAD); return true; });
+      if (!bgm && !dying.length && musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
+    }
+    function ensureTimer() { if (!musicTimer) musicTimer = setInterval(musicTick, 50); }
+    function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+    function tone(type, f, t, a, peak, dcy, f2, dest) { var o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + dcy); env(g, t, a, peak, dcy); o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + a + dcy + 0.05); }
+    function noise(t, dur, type, f, q, peak, a, f2) { var s = AC.createBufferSource(); s.buffer = noiseBuf; var bf = AC.createBiquadFilter(); bf.type = type; bf.frequency.setValueAtTime(f, t); if (f2) bf.frequency.exponentialRampToValueAtTime(f2, t + dur); bf.Q.value = q; var g = AC.createGain(); env(g, t, a || 0.01, peak, dur); s.connect(bf); bf.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.1); }
+    var ok = function () { return !!AC; };
+    return {
+      click: function () { if (!ok()) return; tone('sine', 880, AC.currentTime, 0.005, 0.12, 0.08, 1320); },
+      nope: function () { if (!ok()) return; tone('triangle', 300, AC.currentTime, 0.01, 0.15, 0.2, 200); },
+      drawOn: function (on) {
+        if (!ok()) return; var t = AC.currentTime;
+        if (on && !drawOsc) { drawOsc = AC.createOscillator(); drawGain = AC.createGain(); drawOsc.type = 'sine'; drawOsc.frequency.value = 520; drawGain.gain.value = 0; drawOsc.connect(drawGain); drawGain.connect(master); drawOsc.start(); }
+        if (!on && drawOsc) { drawGain.gain.setTargetAtTime(0, t, 0.05); var o = drawOsc; setTimeout(function () { try { o.stop(); } catch (_) {} }, 400); drawOsc = null; }
+      },
+      drawSpeed: function (m) { if (!ok() || !drawOsc) return; var t = AC.currentTime; drawOsc.frequency.setTargetAtTime(480 + Math.min(900, m * 600), t, 0.05); drawGain.gain.setTargetAtTime(Math.min(0.06, 0.015 + m * 0.05), t, 0.03); drawGain.gain.setTargetAtTime(0.0, t + 0.12, 0.15); },
+      scrape: function (lvl) {
+        if (!ok()) return;
+        if (!scrapeSrc) { scrapeSrc = AC.createBufferSource(); scrapeSrc.buffer = noiseBuf; scrapeSrc.loop = true; var bf = AC.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 3200; bf.Q.value = 0.6; scrapeGain = AC.createGain(); scrapeGain.gain.value = 0; scrapeSrc.connect(bf); bf.connect(scrapeGain); scrapeGain.connect(master); scrapeSrc.start(); }
+        scrapeGain.gain.setTargetAtTime(lvl * 0.07, AC.currentTime, 0.08);
+      },
+      stopScrape: function () { if (scrapeGain) scrapeGain.gain.setTargetAtTime(0, AC.currentTime, 0.1); },
+      pick: function () { if (!ok()) return; var t = AC.currentTime; noise(t, 0.07, 'highpass', 5000, 1.5, 0.3, 0.002); tone('triangle', 1800, t, 0.002, 0.06, 0.05, 900); },
+      takeoff: function () { if (!ok()) return; var t = AC.currentTime; noise(t, 0.35, 'bandpass', 800, 1.2, 0.25, 0.02, 3000); tone('sine', 300, t, 0.01, 0.08, 0.3, 700); },
+      land: function () { if (!ok()) return; var t = AC.currentTime; noise(t, 0.25, 'highpass', 2500, 0.7, 0.35, 0.003); tone('sine', 120, t, 0.005, 0.3, 0.18, 60); },
+      fall: function () { if (!ok()) return; var t = AC.currentTime; tone('sine', 140, t, 0.005, 0.5, 0.35, 45); noise(t, 0.5, 'lowpass', 900, 0.5, 0.35, 0.005); noise(t + 0.05, 0.8, 'highpass', 2000, 0.5, 0.12, 0.01); },
+      spin: function (dur) { if (!ok()) return; var t = AC.currentTime; for (var i = 0; i < 6; i++) tone('sine', 660 * Math.pow(1.122, i), t + i * 0.35, 0.05, 0.05, 0.6); noise(t, dur * 0.8, 'bandpass', 2000, 2, 0.06, 0.4, 5000); },
+      steps: function (dur) { if (!ok()) return; var t = AC.currentTime; for (var x = 0; x < dur; x += 0.19) noise(t + x, 0.06, 'highpass', 4000 + (Math.round(x / 0.19) % 2) * 1500, 1, 0.18, 0.002); },
+      chime: function () { if (!ok()) return; var t = AC.currentTime; [1047, 1319, 1568, 2093].forEach(function (f, i) { tone('triangle', f, t + i * 0.08, 0.005, 0.12, 0.5); }); },
+      applause: function () { if (!ok()) return; var t = AC.currentTime; for (var i = 0; i < 90; i++) noise(t + Math.random() * 2.6, 0.05, 'bandpass', 1500 + Math.random() * 2500, 1.5, 0.05 + Math.random() * 0.06, 0.003); },
+      fanfare: function () { if (!ok()) return; var t = AC.currentTime + 0.05; [523, 659, 784, 1047].forEach(function (f, i) { tone('triangle', f, t + i * 0.11, 0.01, 0.16, 0.45); tone('sine', f / 2, t + i * 0.11, 0.01, 0.08, 0.5); }); tone('triangle', 1319, t + 0.5, 0.01, 0.14, 1.0); },
+      // v11：BGM は WaltzBGM（オリジナルワルツ「氷上のワルツ」）。演技フェーズの間だけ鳴らす
+      startMusic: function () {
+        if (!ok()) return; this.stopMusic();
+        bgm = WaltzBGM(AC, master);
+        bgm.start(AC.currentTime + 0.1);
+        musicTick(); ensureTimer();
+      },
+      // 最終ポーズ：1.5 秒でフェードアウト。音声時計でフェードが終わってから止める
+      fadeMusic: function (sec) {
+        if (!ok() || !bgm || bgm.info().state !== 'playing') return;
+        bgm.fadeOut(sec, AC.currentTime); dying.push(bgm); lastBgm = bgm; bgm = null; ensureTimer();
+      },
+      // 結果画面・描き直し：まだ鳴っていれば短くフェード（0.25 秒）して止める。フェード中ならそのまま終わらせる
+      stopMusic: function () {
+        if (!bgm) return;
+        if (bgm.info().state === 'playing') bgm.fadeOut(0.25, AC.currentTime);
+        dying.push(bgm); lastBgm = bgm; bgm = null; ensureTimer();
+      },
+      musicInfo: function () { var b = bgm || lastBgm; var o = b ? b.info() : { state: 'idle' }; o.ctxState = AC ? AC.state : 'none'; o.timer = !!musicTimer; o.current = !!bgm; o.dying = dying.length; return o; }
+    };
+  })();
+
+  // ---------- ループ ----------
+  var prevNow = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - prevNow) / 1000); prevNow = now;
+    if (phase === 'title') redraw2D();
+    if (phase === 'perf' && prog) {
+      if (!clock.paused) {
+        clock.t += dt * clock.scale;
+        if (clock.t >= prog.duration) { showResult(); }
+        else renderPerf(dt * clock.scale, false);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', layout);
+  layout(); setPhase('title'); updateLen();
+  requestAnimationFrame(frame);
+
+  // ---------- デバッグ／検証用フック（?debug） ----------
+  if (DEBUG) {
+    window.__ice = {
+      L: L,
+      phase: function () { return phase; },
+      startDemo: function () { startPerf(L.sampleTrace()); },
+      startWith: function (pts) { startPerf(pts); },
+      pause: function (b) { clock.paused = b !== false; },
+      timeScale: function (s) { clock.scale = s; },
+      seek: function (t) { clock.t = t; renderPerf(0, true); return this.state(); },
+      prog: function () { return prog; },
+      path: function () { return path.slice(); },
+      toScreen: function (p) { var q = toPx(p), r = dc.getBoundingClientRect(); return { x: r.left + q.x * r.width / AW, y: r.top + q.y * r.height / AH }; },
+      state: function () { if (!prog) return null; var st = L.sampleAt(prog, clock.t); return { t: clock.t, kind: st.kind, sub: st.sub, cam: L.cameraAt(prog, clock.t), telop: L.telopAt(prog, clock.t), h: st.h, spin: st.spin, x: st.x, y: st.y, score: L.scoreAt(prog, clock.t), duration: prog.duration }; },
+      result: function () { showResult(); },
+      // v4/v10/v11 検証用：BGM の状態（running・スケジュール済み小節・ゲイン・実信号の RMS）と、OfflineAudioContext での書き出し
+      bgm: function () { return Snd.musicInfo(); },
+      bgmOffline: function (bars, sr, noFade) {
+        sr = sr || 44100; var F = L.WALTZ_BGM, barSec = F.beatsPerBar * 60 / F.bpm, dur = bars * barSec, len = Math.round(dur * sr);
+        var C = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new C(1, len, sr), b = WaltzBGM(ctx, ctx.destination);
+        b.start(0); var n = b.schedule(dur - 1e-6); if (!noFade) b.fadeOut(F.fade, dur - F.fade);
+        return ctx.startRendering().then(function (buf) {
+          var d = buf.getChannelData(0), peak = 0, q = 0, per = [], spb = Math.round(barSec * sr);
+          for (var i = 0; i < d.length; i++) { var v = Math.abs(d[i]); if (v > peak) peak = v; q += d[i] * d[i]; }
+          for (var k = 0; k < bars; k++) { var a = k * spb, z = Math.min(d.length, a + spb), r = 0, pk = 0; for (var j = a; j < z; j++) { r += d[j] * d[j]; pk = Math.max(pk, Math.abs(d[j])); } per.push({ rms: Math.sqrt(r / Math.max(1, z - a)), peak: pk }); }
+          // ループのつなぎ目（小節頭の前後 50ms）に無音の穴がないか
+          var seams = []; for (var k2 = 1; k2 < bars; k2++) { var c = k2 * spb, w = Math.round(0.05 * sr), r2 = 0; for (var j2 = c - w; j2 < c + w; j2++) r2 += d[j2] * d[j2]; seams.push(Math.sqrt(r2 / (2 * w))); }
+          // 任意の時刻 tt（秒）の前後 50ms の RMS（ループ境界・24 秒地点の確認用）
+          var rmsAround = function (tt) { var c = Math.round(tt * sr), w = Math.round(0.05 * sr); if (c - w < 0 || c + w > d.length) return null; var r = 0; for (var j = c - w; j < c + w; j++) r += d[j] * d[j]; return Math.sqrt(r / (2 * w)); };
+          var marks = [19.2, 24].map(function (tt) { return { t: tt, rms: rmsAround(tt) }; });
+          var nanCount = 0; for (var m = 0; m < d.length; m++) if (!isFinite(d[m])) nanCount++;
+          // 途切れ検出：20ms 窓の RMS の最小値（フェード区間を除く）
+          var w20 = Math.round(0.02 * sr), minWin = Infinity, fadeStart = noFade ? d.length : Math.round((dur - F.fade) * sr); for (var s0 = 0; s0 + w20 <= fadeStart; s0 += w20) { var r3 = 0; for (var j3 = s0; j3 < s0 + w20; j3++) r3 += d[j3] * d[j3]; minWin = Math.min(minWin, Math.sqrt(r3 / w20)); }
+          return { bars: bars, scheduledBars: n, sampleRate: sr, length: buf.length, duration: buf.duration, barSec: barSec, peak: peak, rms: Math.sqrt(q / d.length), perBar: per, seams: seams, nan: nanCount, minWin20: minWin, chords: b.info().chords, melody: b.info().melody, comp: b.info().comp, marks: marks };
+        });
+      },
+      // v2 検証用：現在の脚ポーズとストローク位相、スケーターの画面座標、真横からの確認用レンダリング
+      pose: function () { if (!prog || !curPose) return null; var st = L.sampleAt(prog, clock.t), o = {}; POSE_KEYS.forEach(function (k) { o[k] = curPose[k]; }); if (st.dist != null) { var s = L.strokeAt(st.dist); o.side = s.side; o.phase = s.phase; o.u = s.u; o.k = s.k; o.dist = st.dist; } o.speed = st.speed;
+        // v3：画面に適用中の姿勢から求めた足の位置・体の向き・動き方
+        var m = lastPoseMeta || {}; o.loco = m.loco; o.support = m.support; o.toePick = m.toePick; o.armPull = m.armPull; o.landPose = !!m.landPose; o.crossW = st.crossW || 0; o.outside = m.outside;
+        o.footL = L.footPos(curPose, 'L'); o.footR = L.footPos(curPose, 'R'); o.facingDeg = L.facingDeg(st.spin); o.kind = st.kind; o.spinRate = st.spinRate || 0; return o; },
+      // v3 検証用：進行方向を基準にした固定の向きから撮る（体の向き＝前向き／後ろ向きが分かるように、体ではなく進行方向に対して置く）。ang 90 = 進行方向の右側、180 = 後ろ
+      travelView: function (dist, angDeg, hgt) { var st = L.sampleAt(prog, clock.t), h = st.heading, fx = Math.cos(h), fz = Math.sin(h), a = (angDeg || 90) * Math.PI / 180; var rx = -fz, rz = fx; var p = skater.root.position; var dx = fx * Math.cos(a) + rx * Math.sin(a), dz = fz * Math.cos(a) + rz * Math.sin(a); camera.position.set(p.x + dx * (dist || 5), (hgt == null ? 1.0 : hgt) + (st.h || 0), p.z + dz * (dist || 5)); camera.lookAt(p.x, 0.8 + (st.h || 0) * 0.9, p.z); camera.fov = 40; camera.updateProjectionMatrix(); renderer.render(scene, camera); },
+      proj: function (y) { var v = skater.root.position.clone(); v.y += (y == null ? 1.1 : y); v.project(camera); var r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; },
+      sideView: function (dist) { var p = skater.root.position, q = skater.root.quaternion, side = v3(1, 0, 0).applyQuaternion(q).setY(0).normalize(), fw = v3(0, 0, 1).applyQuaternion(q).setY(0).normalize(); camera.position.copy(p).addScaledVector(side, dist || 4.5).addScaledVector(fw, 0.3).add(v3(0, 0.9, 0)); camera.lookAt(p.clone().add(v3(0, 0.75, 0))); camera.fov = 40; camera.updateProjectionMatrix(); renderer.render(scene, camera); },
+      // v8 検証用：体の向き基準で撮る（ang 0 = 体の正面、90 = 体の左側、180 = 背中側）。スピン姿勢の目視確認用
+      bodyView: function (angDeg, dist, hgt) { var p = skater.root.position, q = skater.root.quaternion, a = (angDeg || 0) * Math.PI / 180, fw = v3(0, 0, 1).applyQuaternion(q).setY(0).normalize(), side = v3(1, 0, 0).applyQuaternion(q).setY(0).normalize(); camera.position.copy(p).addScaledVector(fw, Math.cos(a) * (dist || 4.5)).addScaledVector(side, Math.sin(a) * (dist || 4.5)).add(v3(0, hgt == null ? 0.9 : hgt, 0)); camera.lookAt(p.clone().add(v3(0, 0.7, 0))); camera.fov = 40; camera.updateProjectionMatrix(); renderer.render(scene, camera); }
+    };
+  }
+  if (params.get('auto') === 'demo') startPerf(L.sampleTrace());
+})();
+</script>
+</body>
+</html>
